@@ -107,7 +107,7 @@
       if(k < 0) k = 0;
       return last = bag.splice(k, 1)[0];
     }
-    function load(v, c, seek){ v.clip = c; v.src = CL.src(c, useAv1, seek); v.poster = CL.poster(c); v.preload = "auto"; v.load(); }
+    function load(v, c, seek){ v.clip = c; v.startT = 0; v.src = CL.src(c, useAv1, seek); v.poster = CL.poster(c); v.preload = "auto"; v.load(); }
     CL.followShape(vids, load);
     const pos = CL.pos;
     function place(v, t){
@@ -172,14 +172,14 @@
       useAv1 = await CL.av1ok;
       if(rc){
         last = rc; load(vids[0], rc, true); if(back.img) vids[0].poster = back.img;
-        vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(back.t, vids[0].duration - .2); }, {once:true});
+        CL.startAt(vids[0], Math.min(back.t, (rc.dur || 99) - .2));
       }else if(fc){ last = fc; load(vids[0], fc); }
       else load(vids[0], next());
       load(vids[1], next());
       show(0);
       // the first frame of the visible hero: now the switch from the other site may show this page
       const first = () => { l.classList.add("live"); if(l.classList.contains("on")) window.TNM.ready(); };
-      if(RVFC) vids[0].requestVideoFrameCallback(first); else vids[0].addEventListener("playing", first, {once:true});
+      CL.firstFrame(vids[0], first);
     }
     const p = {
       play(){ start().then(() => { playing = true; vids[cur].play().catch(() => {}); track(); }); },

@@ -93,6 +93,21 @@ window.TNM = (() => {
     // seek: the clip starts somewhere in the middle (coming back, or the window changed shape). The HEVC and AV1
     // files then showed blocky garbage in Safari until the next keyframe, so those starts use the H.264 file.
     src: (c, av1, seek) => MQ.matches && c.mob ? c.mob : seek ? c.src : av1 ? c.av1 : HEVC && c.hevc ? c.hevc : c.src,
+    // start a clip at t: the #t= in the address makes the browser start there instead of showing frame 0 first
+    startAt(v, t){
+      t = Math.max(0, t); v.startT = t;
+      v.src = v.src.split("#")[0] + "#t=" + t.toFixed(3); v.load();
+      v.addEventListener("loadedmetadata", () => { const k = Math.min(t, v.duration - .2); if(Math.abs(v.currentTime - k) > .1) v.currentTime = k; }, {once:true});
+    },
+    // calls fn once the video shows a frame from its start point on (not an earlier one)
+    firstFrame(v, fn){
+      let done = false;
+      const ok = mt => !done && mt >= (v.startT || 0) - .1 && (done = true);
+      const rv = () => v.requestVideoFrameCallback((now, m) => { if(ok(m.mediaTime)) requestAnimationFrame(fn); else if(!done) rv(); });
+      if("requestVideoFrameCallback" in v) rv();
+      const tu = () => { if(v.currentTime > (v.startT || 0) && ok(v.currentTime)){ v.removeEventListener("timeupdate", tu); fn(); } };
+      v.addEventListener("timeupdate", tu);
+    },
     poster: c => MQ.matches && c.mobposter || c.poster,
     newVideo: () => {
       const v = document.createElement("video");
@@ -104,8 +119,8 @@ window.TNM = (() => {
       if(!v.clip) return;
       const t = v.seekT ?? v.currentTime, run = v.runT ?? !v.paused;
       v.seekT = t; v.runT = run;
-      load(v, v.clip, true);
-      v.addEventListener("loadedmetadata", () => { v.currentTime = Math.min(t, v.duration - .1); v.seekT = v.runT = undefined; if(run) v.play().catch(() => {}); }, {once:true});
+      load(v, v.clip, true); clip.startAt(v, Math.min(t, (v.clip.dur || 99) - .1));
+      v.addEventListener("loadedmetadata", () => { v.seekT = v.runT = undefined; if(run) v.play().catch(() => {}); }, {once:true});
     })),
     // where the frame sits (0–1) at time t: the crop.html keyframes, eased between them.
     // Safari draws the frame after the one it reports, so there the framing looks one frame (1/25 s) ahead.

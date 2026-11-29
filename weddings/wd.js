@@ -173,7 +173,7 @@
     vids.forEach(v => v.addEventListener("loadedmetadata", () => { if(!cv) frame(v, 0); }));
     if(!RVFC) vids.forEach(v => v.addEventListener("timeupdate", () => { if(v === vids[cur]) frame(v); }));
     addEventListener("resize", () => frame(vids[cur]));
-    const load = (v, c, seek) => { v.clip = c; v.poster = CL.poster(c); v.src = CL.src(c, useAv1, seek); v.load(); };
+    const load = (v, c, seek) => { v.clip = c; v.startT = 0; v.poster = CL.poster(c); v.src = CL.src(c, useAv1, seek); v.load(); };
     CL.followShape(vids, load);
 
     const shown = (v, cb) => {
@@ -186,13 +186,13 @@
     load(vids[0], HERO[k], ri >= 0); load(vids[1], HERO[(k + 1) % HERO.length]);
     if(ri >= 0){
       if(back.img) vids[0].poster = back.img;
-      vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(back.t, vids[0].duration - .2); }, {once:true});
+      CL.startAt(vids[0], Math.min(back.t, (HERO[0].dur || 99) - .2));
     }
     resume.onLeave(stop => { resume.put("tnm-hero-wd", vids[cur]); if(stop){ seen = false; vids.forEach(v => v.pause()); } });
     addEventListener("pageshow", e => { if(e.persisted){ seen = true; play(vids[cur]); } });
     const play = v => { if(seen) v.play().catch(() => {}); };
     let begun = false;
-    vids[0].addEventListener("loadeddata", () => { begun = true; shown(vids[0], () => { vids[0].classList.add("on"); bg.classList.add("live"); window.TNM.ready(); }); loop(vids[0]); play(vids[0]); }, {once:true});
+    vids[0].addEventListener("loadeddata", () => { begun = true; CL.firstFrame(vids[0], () => { vids[0].classList.add("on"); bg.classList.add("live"); window.TNM.ready(); }); loop(vids[0]); play(vids[0]); }, {once:true});
     vids.forEach(v => v.addEventListener("loadeddata", () => v.classList.add("ready")));
     vids.forEach(v => v.addEventListener("emptied", () => v.classList.remove("ready")));
     vids.forEach((v, i) => v.addEventListener("ended", () => {
