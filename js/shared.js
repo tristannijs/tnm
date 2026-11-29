@@ -26,20 +26,37 @@ window.TNM = (() => {
   };
   const glideTo = el => glide(el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0));
 
-  // switching sites: browsers without cross-document view transitions get a plain fade
+  // switching sites. The new page is only shown once its hero has a real video frame on screen: until then the
+  // transition holds the old page (or, without view transitions, the page stays faded out). ready() is called by
+  // main.js / wd.js on the first frame; after 2.5 s it goes anyway.
+  let readyFn;
+  const heroReady = new Promise(r => { readyFn = r; setTimeout(r, 2500); });
+  const vt = window.__vt;
+  if(vt) vt.ready.then(() => {
+    const an = document.getAnimations().filter(a => ((a.effect && a.effect.pseudoElement) || "").startsWith("::view-transition"));
+    an.forEach(a => a.pause());
+    heroReady.then(() => an.forEach(a => a.play()));
+  }).catch(() => {});
+  if(root.classList.contains("sw-in")) heroReady.then(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("sw-show"))));
+
   const switchLinks = () => document.querySelectorAll(".switch a:not([aria-current]), .dr-sites a:not([aria-current])");
   const plainClick = e => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button);
-  if(root.classList.contains("sw-in")) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("sw-show")));
-  if(!("onpagereveal" in window)){
-    switchLinks().forEach(a => a.addEventListener("click", e => {
-      if(!plainClick(e)) return;
-      e.preventDefault();
-      try{ sessionStorage.setItem("tnm-sw", "1"); }catch(err){}
-      root.classList.add("sw-out");
-      setTimeout(() => { location.href = a.href; }, 280);
-    }));
-    addEventListener("pageshow", e => { if(e.persisted) root.classList.remove("sw-out"); });
-  }
+  const leaving = [];          // fn(true): we're going to the other site; fn(false): the page goes away some other way
+  let warmNow = null, going = false;
+  // the click waits until the other site is fully loaded into the cache (see warm below), at most 3 s
+  switchLinks().forEach(a => a.addEventListener("click", async e => {
+    if(!plainClick(e)) return;
+    e.preventDefault();
+    if(going) return; going = true;
+    await Promise.race([warmNow ? warmNow() : 0, new Promise(r => setTimeout(r, 3000))]);
+    leaving.forEach(fn => fn(true));
+    if("onpagereveal" in window){ location.href = a.href; return; }
+    try{ sessionStorage.setItem("tnm-sw", "1"); }catch(err){}
+    root.classList.add("sw-out");
+    setTimeout(() => { location.href = a.href; }, 280);
+  }));
+  addEventListener("pageshow", e => { if(e.persisted){ root.classList.remove("sw-out"); going = false; } });
+  addEventListener("pagehide", () => leaving.forEach(fn => fn(false)));
 
   // ...and the hero clip pauses when you leave and picks up at the same frame when you come back
   const snap = v => {
@@ -52,10 +69,7 @@ window.TNM = (() => {
   const resume = {
     take: key => { try{ const r = JSON.parse(sessionStorage.getItem(key) || "null"); sessionStorage.removeItem(key); return r; }catch(e){ return null; } },
     put: (key, v) => { if(!v.clip || v.readyState < 2) return; try{ sessionStorage.setItem(key, JSON.stringify({src:v.clip.src, t:v.currentTime, img:snap(v)})); }catch(e){} },
-    onLeave: fn => {   // fn(true) on a click to the other site, fn(false) whenever the page goes away
-      switchLinks().forEach(a => a.addEventListener("click", e => { if(plainClick(e)) fn(true); }));
-      addEventListener("pagehide", () => fn(false));
-    }
+    onLeave: fn => { leaving.push(fn); }   // fn(true) right before going to the other site, fn(false) whenever the page goes away
   };
 
   // hero clips: which file to play. AV1 where it decodes smoothly in hardware, HEVC for Safari, H.264 otherwise;
@@ -131,29 +145,40 @@ window.TNM = (() => {
   };
 
   // the first switch to the other site was slow: nothing of it was cached yet, so the page and its first clip had to
-  // load during the transition. Once this page has loaded and is idle, fetch the other site's page, styles, scripts and
-  // fonts, pick the clip it will open with (remembered in sessionStorage) and fetch that clip too.
-  const warm = (other, key, list) => {
+  // load during the transition. Once this page has loaded and is idle (or as soon as you click the switch), fetch the
+  // other site's page, styles, scripts and fonts, and the clip it will open with: the one you left there (H.264, see
+  // clip.src) or else one picked now and remembered under hintKey. Everything is read to the end, so it is fully cached.
+  const warm = (other, hintKey, backKey, list) => {
     const net = navigator.connection;
     if(net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ""))) return;
-    const get = u => fetch(u, {credentials:"same-origin", priority:"low"}).catch(() => null);
+    const get = u => fetch(u, {credentials:"same-origin"}).then(r => r.ok ? r.blob().then(() => r) : null).catch(() => null);
+    const css = u => fetch(u, {credentials:"same-origin"}).then(r => r.ok ? r.text() : "").catch(() => "");
+    let p = null;
     const go = async () => {
-      const base = new URL(other, location.href), r = await get(base);
-      if(!r || !r.ok) return;
-      const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+      const base = new URL(other, location.href);
+      const page = await fetch(base, {credentials:"same-origin"}).then(r => r.ok ? r.text() : "").catch(() => "");
+      if(!page) return;
+      const doc = new DOMParser().parseFromString(page, "text/html"), jobs = [];
       for(const e of doc.querySelectorAll("link[rel=stylesheet][href], link[rel=preload][href], script[src]")){
-        const u = new URL(e.getAttribute("href") || e.getAttribute("src"), base).href, res = await get(u);
-        if(res && /\.css(\?|$)/.test(u)) for(const m of (await res.text()).matchAll(/url\(["']?([^)"']+\.woff2)["']?\)/g)) get(new URL(m[1], u).href);
+        const u = new URL(e.getAttribute("href") || e.getAttribute("src"), base).href;
+        jobs.push(/\.css(\?|$)/.test(u) ? css(u).then(t => Promise.all([...t.matchAll(/url\(["']?([^)"']+\.woff2)["']?\)/g)].map(m => get(new URL(m[1], u).href)))) : get(u));
       }
-      if(!list.length || sessionStorage.getItem(key)) return;
-      const c = list[Math.random() * list.length | 0], av1 = await av1ok;
-      try{ sessionStorage.setItem(key, JSON.stringify({src:c.src})); }catch(e){ return; }
-      get(new URL(clip.poster(c), base).href); get(new URL(clip.src(c, av1), base).href);
+      const read = k => { try{ return JSON.parse(sessionStorage.getItem(k) || "null"); }catch(e){ return null; } };
+      const back = read(backKey), hint = read(hintKey), av1 = await av1ok;
+      let c = back && list.find(x => x.src === back.src);
+      if(c) jobs.push(get(new URL(clip.src(c, av1, true), base).href));
+      else if(list.length){
+        c = hint && list.find(x => x.src === hint.src) || list[Math.random() * list.length | 0];
+        try{ sessionStorage.setItem(hintKey, JSON.stringify({src:c.src})); }catch(e){}
+        jobs.push(get(new URL(clip.poster(c), base).href), get(new URL(clip.src(c, av1), base).href));
+      }
+      await Promise.all(jobs);
     };
-    const later = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(go, {timeout:4000}), 2500);
+    warmNow = () => p || (p = go());
+    const later = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(warmNow, {timeout:4000}), 2500);
     document.readyState === "complete" ? later() : addEventListener("load", later, {once:true});
   };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  return {WK, glide, glideTo, resume, clip, esc, lists, warm};
+  return {WK, glide, glideTo, resume, clip, esc, lists, warm, ready: () => readyFn()};
 })();

@@ -145,7 +145,7 @@
     if(ri > 0) HERO.push(...HERO.splice(0, ri));
     if(hint) ri = -1;
     const poster = new Image(); poster.src = ri >= 0 && back.img || CL.poster(HERO[0]); poster.alt = ""; bg.appendChild(poster);
-    if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches){ (poster.decode ? poster.decode() : Promise.resolve()).catch(() => {}).then(() => window.TNM.ready()); return; }
     const useAv1 = await CL.av1ok;
     const vids = [0, 1].map(() => { const v = CL.newVideo(); v.preload = "auto"; bg.appendChild(v); return v; });
     let k = 0, cur = 0, seen = true;
@@ -192,7 +192,7 @@
     addEventListener("pageshow", e => { if(e.persisted){ seen = true; play(vids[cur]); } });
     const play = v => { if(seen) v.play().catch(() => {}); };
     let begun = false;
-    vids[0].addEventListener("loadeddata", () => { begun = true; shown(vids[0], () => vids[0].classList.add("on")); loop(vids[0]); play(vids[0]); }, {once:true});
+    vids[0].addEventListener("loadeddata", () => { begun = true; shown(vids[0], () => { vids[0].classList.add("on"); window.TNM.ready(); }); loop(vids[0]); play(vids[0]); }, {once:true});
     vids.forEach(v => v.addEventListener("loadeddata", () => v.classList.add("ready")));
     vids.forEach(v => v.addEventListener("emptied", () => v.classList.remove("ready")));
     vids.forEach((v, i) => v.addEventListener("ended", () => {
@@ -208,7 +208,7 @@
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; seen ? play(vids[cur]) : vids[cur].pause(); }).observe($("#hero"));
   })();
 
-  window.TNM.warm("../", "tnm-first-home", window.TNM.lists.home());
+  window.TNM.warm("../", "tnm-first-home", "tnm-hero-home", window.TNM.lists.home());
 
   // portfolio: the coverflow from Uitgelicht on the portfolio
   const face = p => { const f = document.createElement("div"); f.className = "face"; const i = new Image(); i.alt = ""; i.draggable = false; i.src = p.cover; f.appendChild(i); return f; };

@@ -177,6 +177,9 @@
       else load(vids[0], next());
       load(vids[1], next());
       show(0);
+      // the first frame of the visible hero: now the switch from the other site may show this page
+      const first = () => { if(l.classList.contains("on")) window.TNM.ready(); };
+      if(RVFC) vids[0].requestVideoFrameCallback(first); else vids[0].addEventListener("playing", first, {once:true});
     }
     const p = {
       play(){ start().then(() => { playing = true; vids[cur].play().catch(() => {}); track(); }); },
@@ -1010,7 +1013,7 @@
   $(".hero-down").addEventListener("click", e => { if(document.body.classList.contains("is-work")){ e.preventDefault(); glideTo(document.body.classList.contains("is-proj") ? proj : werk); } });
   L.onChange(() => { if(document.body.classList.contains("is-work") && !document.body.classList.contains("is-proj")) renderWork(); });
   { const start = readHash(); if(start) toWork(start, null); }
-  window.TNM.warm("weddings/", "tnm-first-wd", window.TNM.lists.wd());
+  window.TNM.warm("weddings/", "tnm-first-wd", "tnm-hero-wd", window.TNM.lists.wd());
 
   const ct = $("#contact"), ctForm = $("#ctForm");
   document.addEventListener("click", e => {
