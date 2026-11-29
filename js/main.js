@@ -178,7 +178,7 @@
       load(vids[1], next());
       show(0);
       // the first frame of the visible hero: now the switch from the other site may show this page
-      const first = () => { if(l.classList.contains("on")) window.TNM.ready(); };
+      const first = () => { l.classList.add("live"); if(l.classList.contains("on")) window.TNM.ready(); };
       if(RVFC) vids[0].requestVideoFrameCallback(first); else vids[0].addEventListener("playing", first, {once:true});
     }
     const p = {

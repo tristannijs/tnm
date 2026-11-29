@@ -31,12 +31,16 @@ window.TNM = (() => {
   // main.js / wd.js on the first frame; after 2.5 s it goes anyway.
   let readyFn;
   const heroReady = new Promise(r => { readyFn = r; setTimeout(r, 2500); });
-  const vt = window.__vt;
-  if(vt) vt.ready.then(() => {
-    const an = document.getAnimations().filter(a => ((a.effect && a.effect.pseudoElement) || "").startsWith("::view-transition"));
-    an.forEach(a => a.pause());
-    heroReady.then(() => an.forEach(a => a.play()));
-  }).catch(() => {});
+  // html.vt-hold pauses the transition (see the CSS). pagereveal can come before or after this script runs:
+  // the head script keeps it in window.__vt for the "before" case.
+  const hold = vt => {
+    if(!vt) return;
+    const release = () => root.classList.remove("vt-hold");
+    root.classList.add("vt-hold");
+    heroReady.then(release); vt.finished.finally(release); setTimeout(release, 3000);
+  };
+  if(window.__vt !== undefined) hold(window.__vt);
+  else addEventListener("pagereveal", e => hold(e.viewTransition), {once:true});
   if(root.classList.contains("sw-in")) heroReady.then(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("sw-show"))));
 
   const switchLinks = () => document.querySelectorAll(".switch a:not([aria-current]), .dr-sites a:not([aria-current])");
