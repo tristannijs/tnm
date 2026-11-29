@@ -103,13 +103,21 @@ window.TNM = (() => {
       v.src = v.src.split("#")[0] + "#t=" + t.toFixed(3); v.load();
       v.addEventListener("loadedmetadata", () => { const k = Math.min(t, v.duration - .2); if(Math.abs(v.currentTime - k) > .1) v.currentTime = k; }, {once:true});
     },
-    // calls fn once the video shows a frame from its start point on (not an earlier one)
+    // calls fn once the video really plays from its start point on: a few frames presented in a row (in Safari the
+    // first frame could come long before playback got going, so the page showed a frozen frame)
     firstFrame(v, fn){
-      let done = false;
-      const ok = mt => !done && mt >= (v.startT || 0) - .1 && (done = true);
-      const rv = () => v.requestVideoFrameCallback((now, m) => { if(ok(m.mediaTime)) requestAnimationFrame(fn); else if(!done) rv(); });
-      if("requestVideoFrameCallback" in v) rv();
-      const tu = () => { if(v.currentTime > (v.startT || 0) && ok(v.currentTime)){ v.removeEventListener("timeupdate", tu); fn(); } };
+      let done = false, n = 0, prev = -1;
+      const start = () => v.startT || 0;
+      const fire = () => { if(done) return; done = true; requestAnimationFrame(fn); };
+      if("requestVideoFrameCallback" in v){
+        const rv = () => v.requestVideoFrameCallback((now, m) => {
+          if(done) return;
+          if(m.mediaTime >= start() - .1 && m.mediaTime > prev){ n++; prev = m.mediaTime; } else { n = 0; prev = m.mediaTime; }
+          if(n >= 3) fire(); else rv();
+        });
+        rv();
+      }
+      const tu = () => { if(v.currentTime >= start() + .15){ v.removeEventListener("timeupdate", tu); fire(); } };
       v.addEventListener("timeupdate", tu);
     },
     poster: c => MQ.matches && c.mobposter || c.poster,
