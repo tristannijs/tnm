@@ -47,17 +47,21 @@ window.TNM = (() => {
   const plainClick = e => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button);
   const leaving = [];          // fn(true): we're going to the other site; fn(false): the page goes away some other way
   let warmNow = null, going = false;
-  // the click waits until the other site is fully loaded into the cache (see warm below), at most 3 s
+  // The click waits until the other site is fully loaded into the cache (see warm below), at most 3 s.
+  // Chrome then cross-fades with a view transition. Safari's view transition froze and glitched on the old page,
+  // so Safari (like browsers without view transitions) dips to black instead: this page fades out while its clip
+  // keeps playing, the next one stays black until its hero shows a frame and then fades in.
+  const fade = WK || !("onpagereveal" in window);
+  if(WK) addEventListener("pageswap", e => { if(e.viewTransition) e.viewTransition.skipTransition(); });
   switchLinks().forEach(a => a.addEventListener("click", async e => {
     if(!plainClick(e)) return;
     e.preventDefault();
     if(going) return; going = true;
     await Promise.race([warmNow ? warmNow() : 0, new Promise(r => setTimeout(r, 3000))]);
-    leaving.forEach(fn => fn(true));
-    if("onpagereveal" in window){ location.href = a.href; return; }
+    if(!fade){ leaving.forEach(fn => fn(true)); location.href = a.href; return; }
     try{ sessionStorage.setItem("tnm-sw", "1"); }catch(err){}
     root.classList.add("sw-out");
-    setTimeout(() => { location.href = a.href; }, 280);
+    setTimeout(() => { leaving.forEach(fn => fn(true)); location.href = a.href; }, 300);
   }));
   addEventListener("pageshow", e => { if(e.persisted){ root.classList.remove("sw-out"); going = false; } });
   addEventListener("pagehide", () => leaving.forEach(fn => fn(false)));
