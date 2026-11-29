@@ -107,7 +107,7 @@
       if(k < 0) k = 0;
       return last = bag.splice(k, 1)[0];
     }
-    function load(v, c){ v.clip = c; v.src = CL.src(c, useAv1); v.poster = CL.poster(c); v.preload = "auto"; v.load(); }
+    function load(v, c, seek){ v.clip = c; v.src = CL.src(c, useAv1, seek); v.poster = CL.poster(c); v.preload = "auto"; v.load(); }
     CL.followShape(vids, load);
     const pos = CL.pos;
     function place(v, t){
@@ -171,7 +171,7 @@
       if(started) return; started = true;
       useAv1 = await CL.av1ok;
       if(rc){
-        last = rc; load(vids[0], rc); if(back.img) vids[0].poster = back.img;
+        last = rc; load(vids[0], rc, true); if(back.img) vids[0].poster = back.img;
         vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(back.t, vids[0].duration - .2); }, {once:true});
       }else if(fc){ last = fc; load(vids[0], fc); }
       else load(vids[0], next());

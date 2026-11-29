@@ -72,7 +72,9 @@ window.TNM = (() => {
   const clip = {
     av1ok, MQ,
     get mob(){ return MQ.matches; },
-    src: (c, av1) => MQ.matches && c.mob ? c.mob : av1 ? c.av1 : HEVC && c.hevc ? c.hevc : c.src,
+    // seek: the clip starts somewhere in the middle (coming back, or the window changed shape). The HEVC and AV1
+    // files then showed blocky garbage in Safari until the next keyframe, so those starts use the H.264 file.
+    src: (c, av1, seek) => MQ.matches && c.mob ? c.mob : seek ? c.src : av1 ? c.av1 : HEVC && c.hevc ? c.hevc : c.src,
     poster: c => MQ.matches && c.mobposter || c.poster,
     newVideo: () => {
       const v = document.createElement("video");
@@ -84,7 +86,7 @@ window.TNM = (() => {
       if(!v.clip) return;
       const t = v.seekT ?? v.currentTime, run = v.runT ?? !v.paused;
       v.seekT = t; v.runT = run;
-      load(v, v.clip);
+      load(v, v.clip, true);
       v.addEventListener("loadedmetadata", () => { v.currentTime = Math.min(t, v.duration - .1); v.seekT = v.runT = undefined; if(run) v.play().catch(() => {}); }, {once:true});
     })),
     // where the frame sits (0–1) at time t: the crop.html keyframes, eased between them.

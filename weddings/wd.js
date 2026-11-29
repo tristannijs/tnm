@@ -173,7 +173,7 @@
     vids.forEach(v => v.addEventListener("loadedmetadata", () => { if(!cv) frame(v, 0); }));
     if(!RVFC) vids.forEach(v => v.addEventListener("timeupdate", () => { if(v === vids[cur]) frame(v); }));
     addEventListener("resize", () => frame(vids[cur]));
-    const load = (v, c) => { v.clip = c; v.poster = CL.poster(c); v.src = CL.src(c, useAv1); v.load(); };
+    const load = (v, c, seek) => { v.clip = c; v.poster = CL.poster(c); v.src = CL.src(c, useAv1, seek); v.load(); };
     CL.followShape(vids, load);
 
     const shown = (v, cb) => {
@@ -183,7 +183,7 @@
       const t = () => { if(v.currentTime > 0){ v.removeEventListener("timeupdate", t); f(); } };
       v.addEventListener("timeupdate", t);
     };
-    load(vids[0], HERO[k]); load(vids[1], HERO[(k + 1) % HERO.length]);
+    load(vids[0], HERO[k], ri >= 0); load(vids[1], HERO[(k + 1) % HERO.length]);
     if(ri >= 0){
       if(back.img) vids[0].poster = back.img;
       vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(back.t, vids[0].duration - .2); }, {once:true});
