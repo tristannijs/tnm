@@ -98,6 +98,8 @@
     const vids = [0, 1].map(() => { const v = CL.newVideo(); v.preload = "none"; v.className = "clip"; l.appendChild(v); return v; });
     let bag = [], last = null, cur = 0, playing = false, raf = 0, useAv1 = false;
     const RKEY = "tnm-hero-" + l.dataset.key, back = resume.take(RKEY), rc = back && list.find(c => c.src === back.src);
+    // the clip the weddings site picked (and already fetched) for when you come here
+    const hint = !rc && l.dataset.key === "home" && resume.take("tnm-first-home"), fc = hint && list.find(c => c.src === hint.src);
     CL.av1ok.then(ok => useAv1 = ok);
     function next(){
       if(!bag.length){ bag = list.slice(); for(let i = bag.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } }
@@ -171,7 +173,8 @@
       if(rc){
         last = rc; load(vids[0], rc); if(back.img) vids[0].poster = back.img;
         vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(back.t, vids[0].duration - .2); }, {once:true});
-      }else load(vids[0], next());
+      }else if(fc){ last = fc; load(vids[0], fc); }
+      else load(vids[0], next());
       load(vids[1], next());
       show(0);
     }
@@ -1007,6 +1010,7 @@
   $(".hero-down").addEventListener("click", e => { if(document.body.classList.contains("is-work")){ e.preventDefault(); glideTo(document.body.classList.contains("is-proj") ? proj : werk); } });
   L.onChange(() => { if(document.body.classList.contains("is-work") && !document.body.classList.contains("is-proj")) renderWork(); });
   { const start = readHash(); if(start) toWork(start, null); }
+  window.TNM.warm("weddings/", "tnm-first-wd", window.TNM.lists.wd());
 
   const ct = $("#contact"), ctForm = $("#ctForm");
   document.addEventListener("click", e => {

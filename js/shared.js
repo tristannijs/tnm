@@ -118,6 +118,40 @@ window.TNM = (() => {
     }
   };
 
+  // the clips each hero opens with: the portfolio home layer (index.html, data-skip there must match HOME_SKIP)
+  // and the weddings hero (paths as the weddings page uses them, from /weddings/)
+  const HOME_SKIP = ["jonathan", "nelson", "elevator", "koffer"];
+  const C = () => window.CLIPS || {};
+  const lists = {
+    home: () => Object.entries(C()).filter(([k]) => k !== "weddings").flatMap(([, v]) => v).filter(c => !HOME_SKIP.includes(c.project)),
+    wd: () => [...(C().videografie || []), ...(C().weddings || [])].filter(c => c.project === "elienjens" || c.project === "joachimfelien")
+      .map(c => ({...c, src:"../" + c.src, av1:"../" + c.av1, hevc:c.hevc && "../" + c.hevc, mob:c.mob && "../" + c.mob, mobposter:c.mobposter && "../" + c.mobposter, poster:"../" + c.poster, p:c.project}))
+  };
+
+  // the first switch to the other site was slow: nothing of it was cached yet, so the page and its first clip had to
+  // load during the transition. Once this page has loaded and is idle, fetch the other site's page, styles, scripts and
+  // fonts, pick the clip it will open with (remembered in sessionStorage) and fetch that clip too.
+  const warm = (other, key, list) => {
+    const net = navigator.connection;
+    if(net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ""))) return;
+    const get = u => fetch(u, {credentials:"same-origin", priority:"low"}).catch(() => null);
+    const go = async () => {
+      const base = new URL(other, location.href), r = await get(base);
+      if(!r || !r.ok) return;
+      const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+      for(const e of doc.querySelectorAll("link[rel=stylesheet][href], link[rel=preload][href], script[src]")){
+        const u = new URL(e.getAttribute("href") || e.getAttribute("src"), base).href, res = await get(u);
+        if(res && /\.css(\?|$)/.test(u)) for(const m of (await res.text()).matchAll(/url\(["']?([^)"']+\.woff2)["']?\)/g)) get(new URL(m[1], u).href);
+      }
+      if(!list.length || sessionStorage.getItem(key)) return;
+      const c = list[Math.random() * list.length | 0], av1 = await av1ok;
+      try{ sessionStorage.setItem(key, JSON.stringify({src:c.src})); }catch(e){ return; }
+      get(new URL(clip.poster(c), base).href); get(new URL(clip.src(c, av1), base).href);
+    };
+    const later = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(go, {timeout:4000}), 2500);
+    document.readyState === "complete" ? later() : addEventListener("load", later, {once:true});
+  };
+
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  return {WK, glide, glideTo, resume, clip, esc};
+  return {WK, glide, glideTo, resume, clip, esc, lists, warm};
 })();

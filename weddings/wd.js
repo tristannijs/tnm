@@ -113,8 +113,7 @@
   ];
   const BY = Object.fromEntries(FILMS.map(f => [f.id, f]));
   const HERO = (() => {
-    const all = [...((window.CLIPS || {}).videografie || []), ...((window.CLIPS || {}).weddings || [])].filter(c => c.project === "elienjens" || c.project === "joachimfelien")
-      .map(c => ({...c, src:"../" + c.src, av1:"../" + c.av1, hevc:c.hevc && "../" + c.hevc, mob:c.mob && "../" + c.mob, mobposter:c.mobposter && "../" + c.mobposter, poster:"../" + c.poster, p:c.project}));
+    const all = window.TNM.lists.wd();
     const rest = all.slice();
     for(let i = rest.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [rest[i], rest[j]] = [rest[j], rest[i]]; }
     const out = rest.length ? [rest.shift()] : [];
@@ -140,8 +139,11 @@
   // hero: the wedding clips cut one after another
   (async () => {
     const bg = $("#heroBg");
-    const back = resume.take("tnm-hero-wd"), ri = back ? HERO.findIndex(c => c.src === back.src) : -1;
+    // coming back: the clip where you left it; first visit from the portfolio: the clip it picked (and already fetched)
+    const back = resume.take("tnm-hero-wd"), hint = !back && resume.take("tnm-first-wd"), want = back || hint;
+    let ri = want ? HERO.findIndex(c => c.src === want.src) : -1;
     if(ri > 0) HERO.push(...HERO.splice(0, ri));
+    if(hint) ri = -1;
     const poster = new Image(); poster.src = ri >= 0 && back.img || CL.poster(HERO[0]); poster.alt = ""; bg.appendChild(poster);
     if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const useAv1 = await CL.av1ok;
@@ -205,6 +207,8 @@
     CL.watchdog(() => vids[cur], () => seen && begun);
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; seen ? play(vids[cur]) : vids[cur].pause(); }).observe($("#hero"));
   })();
+
+  window.TNM.warm("../", "tnm-first-home", window.TNM.lists.home());
 
   // portfolio: the coverflow from Uitgelicht on the portfolio
   const face = p => { const f = document.createElement("div"); f.className = "face"; const i = new Image(); i.alt = ""; i.draggable = false; i.src = p.cover; f.appendChild(i); return f; };
