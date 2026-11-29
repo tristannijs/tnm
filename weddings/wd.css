@@ -130,7 +130,6 @@ body.menu .nav{color:var(--wine)}
 .pv-info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1.5em;align-items:baseline;background:var(--cream);color:var(--fg);padding:.85em 1.4em 1em;opacity:0;transition:opacity .12s ease}
 .pv.open .pv-info{opacity:1;transition:opacity .3s ease .4s}
 .pv-t{font-size:1.25em;color:var(--wine)}
-.pv-role{grid-column:2;grid-row:1/span 2;align-self:start;padding-top:.3em;text-align:right;font-style:italic;font-size:.86em;color:#5d5550}
 .pv-m{grid-column:1;margin-top:.3em;font-size:.82em}
 .pv-r{grid-column:1/-1;display:flex;gap:.9em;margin-top:.7em;font-family:var(--sans);font-size:.72em;align-items:center}
 .pv-r .hd{background:var(--wine);color:#fff;font-weight:800;padding:.18em .32em .14em}

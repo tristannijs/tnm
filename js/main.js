@@ -1,42 +1,6 @@
 (function(){
-document.addEventListener("dragstart", e => { if(e.target instanceof Element && e.target.closest("img,video,canvas,.hero-bg,.layer")) e.preventDefault(); });
-  if("GestureEvent" in window) document.documentElement.classList.add("wk");
-
-  // Safari's own smooth scrolling is quick and abrupt; there we glide with an ease-in-out curve instead (Chrome keeps its own)
-  const glide = top => {
-    top = Math.max(0, Math.min(top, document.documentElement.scrollHeight - innerHeight));
-    if(!("GestureEvent" in window)) return scrollTo({top, behavior:"smooth"});
-    const de = document.documentElement, y0 = scrollY, d = top - y0, T = Math.min(1400, 650 + Math.abs(d) * .35);
-    let t0 = 0, stop = false;
-    const quit = () => { stop = true; };
-    addEventListener("wheel", quit, {once:true, passive:true}); addEventListener("touchstart", quit, {once:true, passive:true});
-    de.style.scrollBehavior = "auto";
-    const step = t => {
-      if(stop){ de.style.scrollBehavior = ""; return; }
-      t0 = t0 || t; const k = Math.min(1, (t - t0) / T), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      scrollTo(0, y0 + d * e);
-      if(k < 1) requestAnimationFrame(step); else { de.style.scrollBehavior = ""; removeEventListener("wheel", quit); removeEventListener("touchstart", quit); }
-    };
-    requestAnimationFrame(step);
-  };
-  const glideTo = el => glide(el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0));
+  const {glide, glideTo, esc, resume, clip: CL} = window.TNM;
   const $ = s => document.querySelector(s);
-
-  {
-    const root = document.documentElement;
-    if(root.classList.contains("sw-in")) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("sw-show")));
-    if(!("onpagereveal" in window)){
-      document.querySelectorAll(".switch a:not([aria-current]), .dr-sites a:not([aria-current])").forEach(a => a.addEventListener("click", e => {
-        if(e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-        e.preventDefault();
-        try{ sessionStorage.setItem("tnm-sw", "1"); }catch(err){}
-        root.classList.add("sw-out");
-        setTimeout(() => { location.href = a.href; }, 280);
-      }));
-      addEventListener("pageshow", e => { if(e.persisted) root.classList.remove("sw-out"); });
-    }
-  }
-  const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const D = s => Date.parse(s+"T12:00:00Z");
   const DAY = 864e5;
   const P = window.PROJECTS;
@@ -80,10 +44,9 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
   }
 
   const bar = $("#bar");
-  const doorsEl = $("#doors");
   const onScroll = () => {
     bar.classList.toggle("solid", scrollY > 8);
-    bar.classList.toggle("links", document.body.classList.contains("is-work") || doorsEl.getBoundingClientRect().bottom < bar.offsetHeight);
+    bar.classList.toggle("links", document.body.classList.contains("is-work") || $("#doors").getBoundingClientRect().bottom < bar.offsetHeight);
   };
   addEventListener("scroll", onScroll, {passive:true}); addEventListener("resize", onScroll); onScroll();
 
@@ -124,92 +87,36 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
   });
 
   const layers = [...document.querySelectorAll(".hero-bg .layer")];
-  const AV1 = 'video/mp4; codecs="av01.0.08M.10"';
-  const av1ok = (async () => {
-    if(!navigator.mediaCapabilities) return false;
-    try{
-      const r = await navigator.mediaCapabilities.decodingInfo({type:"file", video:{contentType:AV1, width:1920, height:1080, bitrate:3700000, framerate:25}});
-      return !!(r.supported && r.smooth && r.powerEfficient);
-    }catch(e){ return false; }
-  })();
-  const HEVC = (() => { try{ return !!document.createElement("video").canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"'); }catch(e){ return false; } })();
-  // Safari draws the frame after the one it reports, so the framing looks one frame (1/25 s) ahead there
-  const LEAD = "GestureEvent" in window ? .05 : .01;
-  // phones (portrait) play the -mob.mp4 versions, which have the crop.html framing baked in
-  const MQ = matchMedia("(orientation: portrait) and (max-aspect-ratio: 2/3)");
-  let MOB = MQ.matches; MQ.addEventListener("change", () => { MOB = MQ.matches; });
-  async function pickVideo(l){ return l.dataset.videoAv1 && await av1ok ? l.dataset.videoAv1 : l.dataset.video; }
   const hoverable = matchMedia("(any-hover: hover)").matches;
   const afterLoad = fn => document.readyState === "complete" ? fn() : addEventListener("load", fn, {once:true});
-
-
-  // switching sites: the hero clip pauses, and picks up at the same frame when you come back
-  const snapClip = v => {
-    try{
-      const w = Math.min(1280, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth), c = document.createElement("canvas");
-      c.width = w; c.height = h; c.getContext("2d").drawImage(v, 0, 0, w, h);
-      return c.toDataURL("image/jpeg", .8);
-    }catch(e){ return ""; }
-  };
-  const takeResume = key => { try{ const r = JSON.parse(sessionStorage.getItem(key) || "null"); sessionStorage.removeItem(key); return r; }catch(e){ return null; } };
-  const putResume = (key, v) => { if(!v.clip || v.readyState < 2) return; try{ sessionStorage.setItem(key, JSON.stringify({src:v.clip.src, t:v.currentTime, img:snapClip(v)})); }catch(e){} };
-  const onLeave = fn => {
-    document.querySelectorAll(".switch a:not([aria-current]), .dr-sites a:not([aria-current])").forEach(a => a.addEventListener("click", e => { if(!(e.metaKey || e.ctrlKey || e.shiftKey || e.button)) fn(true); }));
-    addEventListener("pagehide", () => fn(false));
-  };
   function clipLayer(l){
     const C = window.CLIPS || {};
     const skip = (l.dataset.skip || "").toLowerCase().split(/\s+/).filter(Boolean);
     const only = l.dataset.only;
     const list = (l.dataset.clips === "all" ? Object.entries(C).filter(([k]) => k !== "weddings").flatMap(([, v]) => v) : C[l.dataset.clips] || []).filter(c => !skip.includes(c.project) && (!only || c.project === only));
     if(!list.length) return null;
-    const vids = [0, 1].map(() => {
-      const v = document.createElement("video");
-      v.muted = true; v.setAttribute("muted", ""); v.playsInline = true; v.setAttribute("playsinline", "");
-      v.preload = "none"; v.className = "clip";
-      l.appendChild(v); return v;
-    });
+    const vids = [0, 1].map(() => { const v = CL.newVideo(); v.preload = "none"; v.className = "clip"; l.appendChild(v); return v; });
     let bag = [], last = null, cur = 0, playing = false, raf = 0, useAv1 = false;
-    const RKEY = "tnm-hero-" + l.dataset.key, resume = takeResume(RKEY), rc = resume && list.find(c => c.src === resume.src);
-    av1ok.then(ok => useAv1 = ok);
+    const RKEY = "tnm-hero-" + l.dataset.key, back = resume.take(RKEY), rc = back && list.find(c => c.src === back.src);
+    CL.av1ok.then(ok => useAv1 = ok);
     function next(){
       if(!bag.length){ bag = list.slice(); for(let i = bag.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } }
       let k = bag.findIndex(c => !last || c.project !== last.project || list.length < 2);
       if(k < 0) k = 0;
       return last = bag.splice(k, 1)[0];
     }
-    function load(v, c){ v.clip = c; v.src = MOB && c.mob ? c.mob : useAv1 ? c.av1 : HEVC && c.hevc ? c.hevc : c.src; v.poster = MOB && c.mobposter || c.poster; v.preload = "auto"; v.load(); }
-    // the window crosses between phone shape and wider (e.g. resizing Safari): switch every clip to the matching file, same spot
-    MQ.addEventListener("change", () => {
-      vids.forEach(v => {
-        if(!v.clip) return;
-        const t = v.seekT ?? v.currentTime, run = v.runT ?? !v.paused;
-        v.seekT = t; v.runT = run;
-        load(v, v.clip);
-        v.addEventListener("loadedmetadata", () => { v.currentTime = Math.min(t, v.duration - .1); v.seekT = v.runT = undefined; if(run) v.play().catch(() => {}); }, {once:true});
-      });
-    });
-
-    function at(c, t){
-      if(MOB && c.mob || l.clientWidth >= l.clientHeight * 1.2) return [.5, .5];
-      const f = c.focus;
-      if(!f) return [c.x, c.y];
-      t += LEAD;
-      let i = 0; while(i < f.length - 1 && f[i + 1][0] <= t) i++;
-      if(i === f.length - 1 || !f[i][3]) return [f[i][1], f[i][2]];
-      const [t0, x0, y0] = f[i], [t1, x1, y1] = f[i + 1], k = (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))))) / 2; // ease in and out between keyframes
-      return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
-    }
-    const pos = (p, vis) => vis >= 1 ? .5 : Math.min(1, Math.max(0, (p - vis / 2) / (1 - vis)));
+    function load(v, c){ v.clip = c; v.src = CL.src(c, useAv1); v.poster = CL.poster(c); v.preload = "auto"; v.load(); }
+    CL.followShape(vids, load);
+    const pos = CL.pos;
     function place(v, t){
       const c = v.clip; if(!c) return;
       const W = l.clientWidth, H = l.clientHeight, va = (v.videoWidth / v.videoHeight) || 16 / 9, ca = W / H;
-      const [x, y] = at(c, t ?? v.currentTime ?? 0);
+      const [x, y] = CL.at(c, t ?? v.currentTime ?? 0, l);
       const op = `${(pos(x, ca / va) * 100).toFixed(2)}% ${(pos(y, va / ca) * 100).toFixed(2)}%`;
       if(v.style.objectPosition !== op) v.style.objectPosition = op;
     }
     const RVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
-    const cv = RVFC && !MOB && (!("GestureEvent" in window) || innerWidth < innerHeight) ? document.createElement("canvas") : null, g = cv && cv.getContext("2d", {alpha:false});
+    const cv = RVFC && !CL.mob && (!window.TNM.WK || innerWidth < innerHeight) ? document.createElement("canvas") : null, g = cv && cv.getContext("2d", {alpha:false});
     if(cv){ cv.className = "clip-canvas"; l.appendChild(cv); }
     function paint(v, t){
       if(!v.clip || v.readyState < 2) return false;
@@ -217,7 +124,7 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
       if(!W || !H) return false;
       if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
       const vw = v.videoWidth, vh = v.videoHeight, s = Math.max(W / vw, H / vh), sw = W / s, sh = H / s;
-      const [x, y] = at(v.clip, t);
+      const [x, y] = CL.at(v.clip, t, l);
       g.drawImage(v, pos(x, sw / vw) * (vw - sw), pos(y, sh / vh) * (vh - sh), sw, sh, 0, 0, W, H);
       if(!l.classList.contains("painted")) l.classList.add("painted");
       return true;
@@ -256,26 +163,14 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     vids.forEach(v => v.addEventListener("loadedmetadata", () => place(v)));
     addEventListener("resize", () => { vids.forEach(v => place(v)); if(cv) paint(vids[cur], vids[cur].currentTime); });
 
-    // Safari sometimes stops a clip by itself (a clip that never fires "ended", or playback paused by the system):
-    // if the current clip stands still, nudge it, and move on to the next one if that doesn't help
-    let lastT = -1, still = 0;
-    setInterval(() => {
-      const v = vids[cur];
-      if(!(playing) || document.hidden){ still = 0; return; }
-      if(v.paused && !v.ended) v.play().catch(() => {});
-      if(v.currentTime !== lastT){ lastT = v.currentTime; still = 0; return; }
-      still++;
-      const end = v.duration - v.currentTime < .3 || v.ended;
-      if((end && still >= 2) || (v.readyState >= 3 && still >= 6) || still >= 16){ still = 0; lastT = -1; v.dispatchEvent(new Event("ended")); }
-    }, 500);
-    document.addEventListener("visibilitychange", () => { if(!document.hidden && (playing)) vids[cur].play().catch(() => {}); });
+    CL.watchdog(() => vids[cur], () => playing);
     let started = false;
     async function start(){
       if(started) return; started = true;
-      useAv1 = await av1ok;
+      useAv1 = await CL.av1ok;
       if(rc){
-        last = rc; load(vids[0], rc); if(resume.img) vids[0].poster = resume.img;
-        vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(resume.t, vids[0].duration - .2); }, {once:true});
+        last = rc; load(vids[0], rc); if(back.img) vids[0].poster = back.img;
+        vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(back.t, vids[0].duration - .2); }, {once:true});
       }else load(vids[0], next());
       load(vids[1], next());
       show(0);
@@ -283,7 +178,7 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     const p = {
       play(){ start().then(() => { playing = true; vids[cur].play().catch(() => {}); track(); }); },
       pause(){ playing = false; vids[cur].pause(); stop(); },
-      save(stop){ putResume(RKEY, vids[cur]); if(stop) p.pause(); }
+      save(stop){ resume.put(RKEY, vids[cur]); if(stop) p.pause(); }
     };
     if(l.classList.contains("on")) p.play();
     else if(hoverable) afterLoad(start);
@@ -292,22 +187,10 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
 
   layers.forEach(l => {
     if(l.dataset.img){ const i = new Image(); i.src = l.dataset.img; i.alt = ""; l.appendChild(i); }
-    if(l.dataset.clips){ l.player = clipLayer(l); return; }
-    if(l.dataset.video){
-      const on = l.classList.contains("on"), v = document.createElement("video");
-      v.muted = true; v.setAttribute("muted", ""); v.loop = true; v.playsInline = true; v.setAttribute("playsinline", "");
-      v.preload = on ? "auto" : "none"; v.autoplay = on;
-      l.appendChild(v);
-      l.player = { play: () => v.play().catch(() => {}), pause: () => v.pause() };
-      pickVideo(l).then(src => {
-        v.src = src;
-        if(l.classList.contains("on")) v.play().catch(() => {});
-        else if(hoverable) afterLoad(() => { v.preload = "auto"; v.load(); });
-      });
-    }
+    if(l.dataset.clips) l.player = clipLayer(l);
   });
   let heroSeen = true, curKey = "home";
-  onLeave(stop => { const l = layers.find(l => l.dataset.key === curKey); if(l && l.player && l.player.save) l.player.save(stop); });
+  resume.onLeave(stop => { const l = layers.find(l => l.dataset.key === curKey); if(l && l.player && l.player.save) l.player.save(stop); });
   addEventListener("pageshow", e => { if(e.persisted && heroSeen) layers.forEach(l => { if(l.player && l.dataset.key === curKey) l.player.play(); }); });
   new IntersectionObserver(([e]) => {
     heroSeen = e.isIntersecting;
@@ -406,7 +289,7 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
   function frame(now){
     const dt = Math.min(64, now - (last || now)); last = now;
     const d = goal - offset;
-    if(Math.abs(d) < .0008){ offset = goal; render(); raf = 0; last = 0; cfSettled(); return; }
+    if(Math.abs(d) < .0008){ offset = goal; render(); raf = 0; last = 0; return; }
     offset += d * (1 - Math.exp(-dt / tau));
     render();
     raf = requestAnimationFrame(frame);
@@ -454,22 +337,19 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
   });
   cf.addEventListener("dragstart", e => e.preventDefault());
 
-  const VIDEO = {event:1, trouw:1, promo:1};
-  const pvType = p => p.type || (VIDEO[p.cat] ? t("type." + p.cat) : sub(p));
+  const pvType = p => p.type || (VIDCAT[p.cat] ? t("type." + p.cat) : sub(p));
   const pvTitle = p => {
     if(p.title) return p.title;
     const n = flat(lab(p));
-    return VIDEO[p.cat] && p.sub && sub(p).toLowerCase() !== pvType(p).toLowerCase() ? `${n}: ${sub(p)}` : n;
+    return VIDCAT[p.cat] && p.sub && sub(p).toLowerCase() !== pvType(p).toLowerCase() ? `${n}: ${sub(p)}` : n;
   };
-  const mmss = s => { s = Math.round(s); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
   const ICON = {
     clock:`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 5.5V12l4.2 2.6" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>`,
     audio:`<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M2 8.5h5L13 3v18l-6-5.5H2z" fill="currentColor"/><path d="M17 8.2a5.3 5.3 0 0 1 0 7.6M20.3 5a9.8 9.8 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
     subs:`<svg viewBox="0 0 26 24" aria-hidden="true"><path d="M2 2h22v15H9l-5 5v-5H2z" fill="currentColor"/><path d="M6.5 7.5h13M6.5 11.5h13" stroke="#000" stroke-width="1.8"/></svg>`
   };
-  var cfSettled = () => {};
   const shade = document.createElement("div"); shade.className = "pv-shade"; document.body.appendChild(shade);
-  var pv = null, peekTimer = 0, peekLeft = 0;
+  var pv = null;
   const cfCtx = {
     grow: 1.12, cls: "pv-cf",
     home: c => c.getBoundingClientRect(),
@@ -479,7 +359,7 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
   };
 
   function rowHTML(p){
-    const hd = p.hd ?? p._hd, dur = p.dur || (p._dur ? mmss(p._dur) : "");
+    const hd = p.hd ?? p._hd, dur = p.dur || (p._dur ? mmssM(p._dur) : "");
     const bits = [];
     if(hd) bits.push(`<span class="hd">HD</span>`);
     if(dur) bits.push(`<span>${ICON.clock}${esc(dur)}</span>`);
@@ -601,7 +481,6 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     }
   }
   function closePeek(now, fade){
-    clearTimeout(peekTimer);
     if(!pv) return;
     const {el, card, shrunk, ctx} = pv; pv = null;
     shade.classList.remove("on"); ctx.close();
@@ -638,10 +517,8 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     closePeek(true);
   });
 
-  const VELD = {video:1, film:1, overig:1};
   const veldOf = p => VIDCAT[p.cat] ? "video" : RITCS[p.cat] ? "film" : "overig";
   const CTX = {video:["event", "trouw", "promo"], film:["fictie", "docu", "ritcs", "iao"], overig:["bio", "foto", "muziek", "persoonlijk"]};
-  const CTXC = {event:"event", trouw:"trouw", promo:"promo", ritcs:"ritcs", iao:"iao", fictie:"fictie", docu:"docu"};
   const yearsOf = p => { if(!p.t0) return []; const a = +p.t0.slice(0, 4), b = +(p.t1 || p.t0).slice(0, 4), r = []; for(let y = b; y >= a; y--) r.push(String(y)); return r; };
   const LAYER = {alle:"home", video:"videografie", film:"ritcs", overig:"overig"};
   const TITLE = {alle:["wk.all.a", ""], video:["wk.video.a", "wk.video.b"], film:["wk.film.a", ""], overig:["wk.other.a", ""]};
@@ -679,18 +556,16 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     const keep = key === "ctx" && st.veld === "overig";
     return [["alle", pool.length + (key === "ctx" && st.veld === "overig" ? extra("foto") + extra("muziek") : 0)], ...o.filter(([v, c]) => c || keep || v === st[key])];
   }
-  const label = (key, v) => v === "alle" ? t("f.all") : key === "veld" ? t({video:"nav.video", film:"nav.ritcs", overig:"nav.other"}[v]) : key === "ctx" ? t("f." + v) : key === "rol" ? L.role(v) : key === "album" ? (ALBUMS.find(a => a.id === v) || {title:v}).title : key === "genre" ? t("g." + v) : v;
-  const sq = (key, v) => key === "ctx" && CTXC[v] ? `<i class="sq" style="background:var(--c-${CTXC[v]})"></i>` : "";
+  const NAVKEY = {video:"nav.video", film:"nav.ritcs", overig:"nav.other"};
+  const label = (key, v) => v === "alle" ? t("f.all") : key === "veld" ? t(NAVKEY[v]) : key === "ctx" ? t("f." + v) : key === "rol" ? L.role(v) : key === "album" ? (ALBUMS.find(a => a.id === v) || {title:v}).title : key === "genre" ? t("g." + v) : v;
+  const sq = (key, v) => key === "ctx" && TAGC[v] ? `<i class="sq" style="background:var(--c-${v})"></i>` : "";
   const filtersEl = $("#filters"), grid = $("#wkGrid");
-  function drawDoorMenus(){
-    document.querySelectorAll(".door-wrap").forEach(w => {
-      const v = w.dataset.for;
-      w.querySelector(".door-menu").innerHTML = CTX[v].map(c => `<li><a href="#${v}?context=${c}" data-view="${v}">${sq("ctx", c)}${esc(label("ctx", c))}</a></li>`).join("");
-    });
+  function drawDoorMenus(){   // the dropdowns under the hero buttons and in the menu
+    const items = v => CTX[v].map(c => `<li><a href="#${v}?context=${c}" data-view="${v}">${sq("ctx", c)}${esc(label("ctx", c))}</a></li>`).join("");
+    document.querySelectorAll(".door-wrap").forEach(w => { w.querySelector(".door-menu").innerHTML = items(w.dataset.for); });
     document.querySelectorAll(".dr-grp").forEach(g => {
-      const v = g.dataset.for;
-      g.querySelector(".dr-sub").innerHTML = CTX[v].map(c => `<li><a href="#${v}?context=${c}" data-view="${v}">${sq("ctx", c)}${esc(label("ctx", c))}</a></li>`).join("");
-      g.querySelector(".dr-tog").setAttribute("aria-label", t({video:"nav.video", film:"nav.ritcs", overig:"nav.other"}[v]));
+      g.querySelector(".dr-sub").innerHTML = items(g.dataset.for);
+      g.querySelector(".dr-tog").setAttribute("aria-label", t(NAVKEY[g.dataset.for]));
     });
   }
   drawDoorMenus();
@@ -735,16 +610,20 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     routed = location.hash;
   }
   const cardTitle = p => p.gt || title(p);
+  function fillCard(b, p){   // a project card in the grid and in Overig › Persoonlijk
+    b.style.setProperty("--c", COLOR(p.cat));
+    const c = document.createElement("div"); c.className = "cap";
+    c.innerHTML = `<b>${esc(cardTitle(p))}</b>${p.gs ? `<span>${esc(p.gs)}</span>` : ""}`;
+    b.append(face(p), c);
+  }
   function drawGrid(){
     const list = ALL.filter(p => hit(p));
     grid.innerHTML = "";
     list.forEach(p => {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "wk-card"; b.dataset.id = p.id; b.style.setProperty("--c", COLOR(p.cat));
+      b.type = "button"; b.className = "wk-card"; b.dataset.id = p.id;
       b.setAttribute("aria-label", `${cardTitle(p)}${p.gs ? ", " + p.gs : ""}, ${kind(p)} ${year(p)}`);
-      const c = document.createElement("div"); c.className = "cap";
-      c.innerHTML = `<b>${esc(cardTitle(p))}</b>${p.gs ? `<span>${esc(p.gs)}</span>` : ""}`;
-      b.append(face(p), c);
+      fillCard(b, p);
       if(p.vids && p.vids.length > 1){ const n = document.createElement("i"); n.className = "wk-n"; n.textContent = t("f.vids", {n:p.vids.length}); b.append(n); }
       b.addEventListener("click", () => { if(!pv || pv.card !== b) openPeek(b, wkCtx); });
       grid.appendChild(b);
@@ -957,11 +836,9 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     ovEl.innerHTML = h;
     fitBio(); ovEl.querySelectorAll(".ov-bio-stack img").forEach(i => i.addEventListener("load", fitBio, {once:true}));
     ovEl.querySelectorAll(".ov-pe .wk-card").forEach(b => {
-      const p = BY[b.dataset.id]; b.style.setProperty("--c", COLOR(p.cat));
+      const p = BY[b.dataset.id];
       b.setAttribute("aria-label", cardTitle(p) + (p.gs ? ", " + p.gs : ""));
-      const c = document.createElement("div"); c.className = "cap";
-      c.innerHTML = `<b>${esc(cardTitle(p))}</b>${p.gs ? `<span>${esc(p.gs)}</span>` : ""}`;
-      b.append(face(p), c);
+      fillCard(b, p);
       b.addEventListener("click", () => { if(!dragged(b) && (!pv || pv.card !== b)) openPeek(b, wkCtx); });
     });
     ovEl.querySelectorAll(".ov-rc").forEach(ovRowInit);
@@ -1050,7 +927,7 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     heroWork.hidden = false; werk.hidden = false; homeParts.forEach(x => x.hidden = true);
     // Safari: building the project grid in the same frame makes the flying title stutter, so there the grid
     // is built once the title has landed (it is still below the fold then)
-    const later = fly && "GestureEvent" in window;
+    const later = fly && window.TNM.WK;
     if(later){ drawTitle(); if(st.veld !== lastVeld){ showLayer(LAYER[st.veld]); lastVeld = st.veld; } werk.style.visibility = "hidden"; }
     else renderWork();
     writeHash(); onScroll();
@@ -1170,27 +1047,4 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     }); }
   ct.addEventListener("close", () => { ctMsg.hidden = true; });
 
-  const dlg = $("#player");
-  const ytFrame = (id,title) => `<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
-  function show(p,k){
-    const scr = $("#plScreen"), link = $("#plLink");
-    if(p.vids){ const v = p.vids[k]; scr.innerHTML = `<video src="${v.src}" poster="${v.poster}" controls autoplay playsinline></video>`; noSave(scr.querySelector("video")); link.hidden = true; }
-    else if(p.ig){ scr.innerHTML = `<iframe src="https://www.instagram.com/p/${p.ig}/embed/" title="${esc(flat(lab(p)))}" style="width:400px;height:100%;margin:auto;display:block" allowfullscreen></iframe>`; link.hidden = false; link.href = "https://www.instagram.com/p/" + p.ig + "/"; }
-    else { scr.innerHTML = ytFrame(p.yt, flat(lab(p))); link.hidden = false; link.href = "https://www.youtube.com/watch?v=" + p.yt; }
-    $("#plParts").querySelectorAll("button").forEach((b,i) => b.setAttribute("aria-pressed", i === k));
-  }
-  function openPlayer(p){
-    $("#plTitle").textContent = flat(lab(p));
-    $("#plMeta").textContent = sub(p) + " · " + when(p);
-    const parts = $("#plParts"); parts.innerHTML = "";
-    if(p.vids && p.vids.length > 1) p.vids.forEach((v,k) => {
-      const b = document.createElement("button"); b.type = "button"; b.className = "pthumb";
-      b.setAttribute("aria-label", t("videoOf", {k:k+1, n:p.vids.length})); b.innerHTML = `<img src="${v.poster}" alt="">`;
-      b.onclick = () => show(p,k); parts.appendChild(b);
-    });
-    show(p,0); dlg.showModal();
-  }
-  $("#plClose").onclick = () => dlg.close();
-  dlg.addEventListener("click", e => { if(e.target === dlg) dlg.close(); });
-  dlg.addEventListener("close", () => { $("#plScreen").innerHTML = ""; });
 })();

@@ -1,47 +1,15 @@
 (function(){
-document.addEventListener("dragstart", e => { if(e.target instanceof Element && e.target.closest("img,video,canvas,.hero-bg,.layer")) e.preventDefault(); });
+  const {glide, glideTo, esc, resume, clip: CL, WK} = window.TNM;
   const $ = s => document.querySelector(s);
 
-  // Safari's own smooth scrolling is quick and abrupt; there we glide with an ease-in-out curve instead (Chrome keeps its own)
-  const glide = top => {
-    top = Math.max(0, Math.min(top, document.documentElement.scrollHeight - innerHeight));
-    if(!("GestureEvent" in window)) return scrollTo({top, behavior:"smooth"});
-    const de = document.documentElement, y0 = scrollY, d = top - y0, T = Math.min(1400, 650 + Math.abs(d) * .35);
-    let t0 = 0, stop = false;
-    const quit = () => { stop = true; };
-    addEventListener("wheel", quit, {once:true, passive:true}); addEventListener("touchstart", quit, {once:true, passive:true});
-    de.style.scrollBehavior = "auto";
-    const step = t => {
-      if(stop){ de.style.scrollBehavior = ""; return; }
-      t0 = t0 || t; const k = Math.min(1, (t - t0) / T), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      scrollTo(0, y0 + d * e);
-      if(k < 1) requestAnimationFrame(step); else { de.style.scrollBehavior = ""; removeEventListener("wheel", quit); removeEventListener("touchstart", quit); }
-    };
-    requestAnimationFrame(step);
-  };
-  const glideTo = el => glide(el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0));
-  if("GestureEvent" in window) document.addEventListener("click", e => {
+  // in-page links glide on Safari (see glide in js/shared.js)
+  if(WK) document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest('a[href^="#"]'); if(!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
     const id = a.getAttribute("href").slice(1), el = id === "top" ? document.body : document.getElementById(id); if(!el) return;
     e.preventDefault(); history.replaceState(null, "", "#" + id);
     requestAnimationFrame(() => id === "top" ? glide(0) : glideTo(el));
   });
 
-  {
-    const root = document.documentElement;
-    if(root.classList.contains("sw-in")) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("sw-show")));
-    if(!("onpagereveal" in window)){
-      document.querySelectorAll(".switch a:not([aria-current]), .dr-sites a:not([aria-current])").forEach(a => a.addEventListener("click", e => {
-        if(e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-        e.preventDefault();
-        try{ sessionStorage.setItem("tnm-sw", "1"); }catch(err){}
-        root.classList.add("sw-out");
-        setTimeout(() => { location.href = a.href; }, 280);
-      }));
-      addEventListener("pageshow", e => { if(e.persisted) root.classList.remove("sw-out"); });
-    }
-  }
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const T = {
     "Contact": ["Contact", "Contact"],
     "Films": ["Films", "Films"],
@@ -146,7 +114,7 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
   const BY = Object.fromEntries(FILMS.map(f => [f.id, f]));
   const HERO = (() => {
     const all = [...((window.CLIPS || {}).videografie || []), ...((window.CLIPS || {}).weddings || [])].filter(c => c.project === "elienjens" || c.project === "joachimfelien")
-      .map(c => ({src:"../" + c.src, av1:"../" + c.av1, hevc:c.hevc && "../" + c.hevc, mob:c.mob && "../" + c.mob, mobposter:c.mobposter && "../" + c.mobposter, poster:"../" + c.poster, p:c.project, x:c.x ?? .5, y:c.y ?? .5, focus:c.focus}));
+      .map(c => ({...c, src:"../" + c.src, av1:"../" + c.av1, hevc:c.hevc && "../" + c.hevc, mob:c.mob && "../" + c.mob, mobposter:c.mobposter && "../" + c.mobposter, poster:"../" + c.poster, p:c.project}));
     const rest = all.slice();
     for(let i = rest.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [rest[i], rest[j]] = [rest[j], rest[i]]; }
     const out = rest.length ? [rest.shift()] : [];
@@ -170,66 +138,23 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
   addEventListener("keydown", e => { if(e.key === "Escape" && !drawer.hidden) setMenu(false); });
 
   // hero: the wedding clips cut one after another
-  const AV1 = 'video/mp4; codecs="av01.0.08M.08"';
-  const av1ok = (async () => {
-    if(!navigator.mediaCapabilities) return false;
-    try{
-      const r = await navigator.mediaCapabilities.decodingInfo({type:"file", video:{contentType:AV1, width:1920, height:1080, bitrate:3700000, framerate:25}});
-      return !!(r.supported && r.smooth && r.powerEfficient);
-    }catch(e){ return false; }
-  })();
-  const HEVC = (() => { try{ return !!document.createElement("video").canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"'); }catch(e){ return false; } })();
-  // Safari draws the frame after the one it reports, so the framing looks one frame (1/25 s) ahead there
-  const LEAD = "GestureEvent" in window ? .05 : .01;
-  // phones (portrait) play the -mob.mp4 versions, which have the crop.html framing baked in
-  const MQ = matchMedia("(orientation: portrait) and (max-aspect-ratio: 2/3)");
-  let MOB = MQ.matches; MQ.addEventListener("change", () => { MOB = MQ.matches; });
-
-  // switching sites: the hero clip pauses, and picks up at the same frame when you come back
-  const snapClip = v => {
-    try{
-      const w = Math.min(1280, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth), c = document.createElement("canvas");
-      c.width = w; c.height = h; c.getContext("2d").drawImage(v, 0, 0, w, h);
-      return c.toDataURL("image/jpeg", .8);
-    }catch(e){ return ""; }
-  };
-  const takeResume = key => { try{ const r = JSON.parse(sessionStorage.getItem(key) || "null"); sessionStorage.removeItem(key); return r; }catch(e){ return null; } };
-  const putResume = (key, v) => { if(!v.clip || v.readyState < 2) return; try{ sessionStorage.setItem(key, JSON.stringify({src:v.clip.src, t:v.currentTime, img:snapClip(v)})); }catch(e){} };
-  const onLeave = fn => {
-    document.querySelectorAll(".switch a:not([aria-current]), .dr-sites a:not([aria-current])").forEach(a => a.addEventListener("click", e => { if(!(e.metaKey || e.ctrlKey || e.shiftKey || e.button)) fn(true); }));
-    addEventListener("pagehide", () => fn(false));
-  };
   (async () => {
     const bg = $("#heroBg");
-    const resume = takeResume("tnm-hero-wd"), ri = resume ? HERO.findIndex(c => c.src === resume.src) : -1;
+    const back = resume.take("tnm-hero-wd"), ri = back ? HERO.findIndex(c => c.src === back.src) : -1;
     if(ri > 0) HERO.push(...HERO.splice(0, ri));
-    const poster = new Image(); poster.src = ri >= 0 && resume.img || MOB && HERO[0].mobposter || HERO[0].poster; poster.alt = ""; bg.appendChild(poster);
+    const poster = new Image(); poster.src = ri >= 0 && back.img || CL.poster(HERO[0]); poster.alt = ""; bg.appendChild(poster);
     if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const useAv1 = await av1ok;
-    const vids = [0, 1].map(() => {
-      const v = document.createElement("video");
-      v.muted = true; v.setAttribute("muted", ""); v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
-      bg.appendChild(v); return v;
-    });
+    const useAv1 = await CL.av1ok;
+    const vids = [0, 1].map(() => { const v = CL.newVideo(); v.preload = "auto"; bg.appendChild(v); return v; });
     let k = 0, cur = 0, seen = true;
     // phone framing from crop.html: the same focus points as the portfolio hero
     const RVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
-    const cv = RVFC && !MOB && (!("GestureEvent" in window) || innerWidth < innerHeight) ? document.createElement("canvas") : null, g = cv && cv.getContext("2d", {alpha:false});
+    const cv = RVFC && !CL.mob && (!WK || innerWidth < innerHeight) ? document.createElement("canvas") : null, g = cv && cv.getContext("2d", {alpha:false});
     if(cv){ cv.className = "hero-cv"; bg.appendChild(cv); }
-    const at = (c, t) => {
-      if(MOB && c.mob || bg.clientWidth >= bg.clientHeight * 1.2) return [.5, .5];
-      const f = c.focus;
-      if(!f) return [c.x, c.y];
-      t += LEAD;
-      let i = 0; while(i < f.length - 1 && f[i + 1][0] <= t) i++;
-      if(i === f.length - 1 || !f[i][3]) return [f[i][1], f[i][2]];
-      const [t0, x0, y0] = f[i], [t1, x1, y1] = f[i + 1], q = (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))))) / 2; // ease in and out between keyframes
-      return [x0 + (x1 - x0) * q, y0 + (y1 - y0) * q];
-    };
-    const pos = (p, vis) => vis >= 1 ? .5 : Math.min(1, Math.max(0, (p - vis / 2) / (1 - vis)));
+    const pos = CL.pos;
     const frame = (v, t) => {
       const c = v.clip; if(!c) return;
-      const [x, y] = at(c, t ?? v.currentTime);
+      const [x, y] = CL.at(c, t ?? v.currentTime, bg);
       if(cv && v.readyState >= 2){
         const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(bg.clientWidth * dpr), H = Math.round(bg.clientHeight * dpr);
         if(!W || !H) return;
@@ -246,17 +171,8 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     vids.forEach(v => v.addEventListener("loadedmetadata", () => { if(!cv) frame(v, 0); }));
     if(!RVFC) vids.forEach(v => v.addEventListener("timeupdate", () => { if(v === vids[cur]) frame(v); }));
     addEventListener("resize", () => frame(vids[cur]));
-    const load = (v, c) => { v.clip = c; v.poster = MOB && c.mobposter || c.poster; v.src = MOB && c.mob ? c.mob : useAv1 ? c.av1 : HEVC && c.hevc ? c.hevc : c.src; v.load(); };
-    // the window crosses between phone shape and wider (e.g. resizing Safari): switch every clip to the matching file, same spot
-    MQ.addEventListener("change", () => {
-      vids.forEach(v => {
-        if(!v.clip) return;
-        const t = v.seekT ?? v.currentTime, run = v.runT ?? !v.paused;
-        v.seekT = t; v.runT = run;
-        load(v, v.clip);
-        v.addEventListener("loadedmetadata", () => { v.currentTime = Math.min(t, v.duration - .1); v.seekT = v.runT = undefined; if(run) v.play().catch(() => {}); }, {once:true});
-      });
-    });
+    const load = (v, c) => { v.clip = c; v.poster = CL.poster(c); v.src = CL.src(c, useAv1); v.load(); };
+    CL.followShape(vids, load);
 
     const shown = (v, cb) => {
       let done = false;
@@ -267,10 +183,10 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
     };
     load(vids[0], HERO[k]); load(vids[1], HERO[(k + 1) % HERO.length]);
     if(ri >= 0){
-      if(resume.img) vids[0].poster = resume.img;
-      vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(resume.t, vids[0].duration - .2); }, {once:true});
+      if(back.img) vids[0].poster = back.img;
+      vids[0].addEventListener("loadedmetadata", () => { vids[0].currentTime = Math.min(back.t, vids[0].duration - .2); }, {once:true});
     }
-    onLeave(stop => { putResume("tnm-hero-wd", vids[cur]); if(stop){ seen = false; vids.forEach(v => v.pause()); } });
+    resume.onLeave(stop => { resume.put("tnm-hero-wd", vids[cur]); if(stop){ seen = false; vids.forEach(v => v.pause()); } });
     addEventListener("pageshow", e => { if(e.persisted){ seen = true; play(vids[cur]); } });
     const play = v => { if(seen) v.play().catch(() => {}); };
     let begun = false;
@@ -286,19 +202,7 @@ document.addEventListener("dragstart", e => { if(e.target instanceof Element && 
       play(n);
     }));
 
-    // Safari sometimes stops a clip by itself (a clip that never fires "ended", or playback paused by the system):
-    // if the current clip stands still, nudge it, and move on to the next one if that doesn't help
-    let lastT = -1, still = 0;
-    setInterval(() => {
-      const v = vids[cur];
-      if(!(seen && begun) || document.hidden){ still = 0; return; }
-      if(v.paused && !v.ended) v.play().catch(() => {});
-      if(v.currentTime !== lastT){ lastT = v.currentTime; still = 0; return; }
-      still++;
-      const end = v.duration - v.currentTime < .3 || v.ended;
-      if((end && still >= 2) || (v.readyState >= 3 && still >= 6) || still >= 16){ still = 0; lastT = -1; v.dispatchEvent(new Event("ended")); }
-    }, 500);
-    document.addEventListener("visibilitychange", () => { if(!document.hidden && (seen && begun)) vids[cur].play().catch(() => {}); });
+    CL.watchdog(() => vids[cur], () => seen && begun);
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; seen ? play(vids[cur]) : vids[cur].pause(); }).observe($("#hero"));
   })();
 
