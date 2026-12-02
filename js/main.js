@@ -5,11 +5,11 @@
   const DAY = 864e5;
   const P = window.PROJECTS;
   const BY = Object.fromEntries(P.map(p=>[p.id,p]));
-  const COLOR = c => "var(--c-"+(["fictie","docu","iao"].includes(c)?"ritcs":c)+")";
+  const COLOR = c => "var(--c-"+(["fictie","docu","iao","film"].includes(c)?"ritcs":c)+")";
   const yt = (id,q) => `https://i.ytimg.com/vi/${id}/${q}.jpg`;
   const flat = s => s.replace(/\s*\n\s*/g, " ");
   const L = window.I18N, t = (k, v) => L.t(k, v);
-  const sub = p => L.sub(p.sub), when = p => L.date(p), lab = p => L.label(p.label);
+  const sub = p => p.sub ? L.sub(p.sub) : "", when = p => L.date(p), lab = p => L.label(p.label || p.name || "");
 
   function coverImg(p){
     const img = new Image(); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.draggable = false;
@@ -23,8 +23,8 @@
     if(p.cover || p.yt) f.appendChild(coverImg(p));
     return f;
   }
-  const RITCS = {fictie:1, docu:1, iao:1};
-  const kind = p => p.cat === "iao" ? "IAO" : RITCS[p.cat] ? "RITCS" : t("type." + p.cat);
+  const RITCS = {fictie:1, docu:1, iao:1, film:1};   // everything under Film; "film" = no category
+  const kind = p => p.cat === "iao" ? "IAO" : p.cat === "film" ? "Film" : RITCS[p.cat] ? "RITCS" : t("type." + p.cat);
   const year = p => (p.t1 || p.t0 || "").slice(0, 4);
   const title = p => p.name ? L.label(p.name) : flat(lab(p));
   const capHTML = p => `<b>${esc(title(p))}</b>`;
