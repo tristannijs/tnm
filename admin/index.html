@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>TNM beheer</title>
+<link rel="icon" href="../assets/favicon.png">
+<style>
+@font-face{font-family:"Geist";src:url(../assets/fonts/Geist-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Geist";src:url(../assets/fonts/Geist-Medium.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Geist";src:url(../assets/fonts/Geist-SemiBold.woff2) format("woff2");font-weight:600}
+:root{--bg:#000;--panel:#111;--fg:#fff;--fg-2:#c8c8c8;--muted:#8a8a8a;--line:#333;--line-2:#4a4a4a;--accent:#ff8a1f;--bad:#ff5a4a;--ok:#7bd88f;
+  --c-event:#7aa5d9;--c-trouw:#e6c65c;--c-promo:#a691d8;--c-iao:#ff8a30;--c-docu:#2b4f75;--c-fictie:#5aa352;--c-film:#8f3d3a;--c-persoonlijk:#8a8a8a;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Geist",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 80px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+h1 a{color:var(--muted);text-decoration:none;font-weight:400}
+h2{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 12px}
+a{color:var(--fg)}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{background:none;border:1px solid var(--line-2);border-radius:999px;padding:7px 16px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--fg)}
+.btn.main{background:var(--fg);color:#000;border-color:var(--fg);font-weight:500}
+.btn.main:disabled{opacity:.4;cursor:default}
+.btn.bad{color:var(--bad);border-color:#5a2a26}
+.btn.bad.armed{background:var(--bad);color:#000;border-color:var(--bad)}
+.btn.sm{padding:4px 11px;font-size:12.5px}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:36px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.list{border-top:1px solid var(--line)}
+.list .grp{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);padding:16px 0 6px}
+.item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;cursor:pointer}
+.item:hover,.item.on{background:var(--panel)}
+.item i{width:9px;height:9px;flex:none;background:var(--c)}
+.item b{font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item span{color:var(--muted);font-size:12px;white-space:nowrap}
+form{display:flex;flex-direction:column;gap:26px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:16px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+@media (max-width:560px){fieldset{grid-template-columns:minmax(0,1fr)}}
+legend{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);padding:0 0 4px;float:left;width:100%;grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f.full{grid-column:1/-1}
+.f>span{font-size:12.5px;color:var(--fg-2)}
+.f small,.hint{font-size:12px;color:var(--muted)}
+input[type=text],input[type=url],input[type=date],input[type=password],select,textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--fg-2)}
+textarea{resize:vertical;min-height:38px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;user-select:none}
+.chips input{display:none}
+.chips label:has(input:checked){background:var(--fg);color:#000;border-color:var(--fg)}
+.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
+.chk input{accent-color:var(--accent);width:16px;height:16px}
+details{grid-column:1/-1;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+details summary{cursor:pointer;color:var(--fg-2);font-size:12.5px}
+details .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-top:12px}
+@media (max-width:560px){details .in{grid-template-columns:minmax(0,1fr)}}
+.drop{border:1px dashed var(--line-2);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.drop.over{border-color:var(--accent)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.th{position:relative;width:120px}
+.th img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:var(--panel)}
+.th.cov,.th.cov img{width:240px}
+.th button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.75);cursor:pointer;line-height:1}
+.th em{position:absolute;left:5px;bottom:5px;font-size:10.5px;font-style:normal;background:rgba(0,0,0,.7);padding:1px 5px;border-radius:3px}
+.bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:26px 0 calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#status{font-size:13px;color:var(--fg-2);flex:1;min-width:200px}
+#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+.tok{border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:12px;max-width:640px}
+.tok ol{margin:0;padding-left:20px;color:var(--fg-2);display:flex;flex-direction:column;gap:4px}
+.tok .row{display:flex;gap:8px}
+.tok .row input{flex:1}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--panel);padding:1px 5px;border-radius:3px}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Beheer <a href="../" target="_blank">tristannijs.media ↗</a></h1>
+    <div id="who" class="hint"></div>
+  </header>
+
+  <section id="login" class="tok" hidden>
+    <h2>Eenmalig: GitHub-sleutel</h2>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+      <li>Naam: <code>tnm beheer</code> · Expiration: <i>No expiration</i> (of 1 jaar)</li>
+      <li>Repository access: <i>Only select repositories</i> → <code>tristannijs/tnm</code></li>
+      <li>Permissions → Repository permissions → <i>Contents</i>: <b>Read and write</b></li>
+      <li>Generate token, kopieer en plak hieronder. Hij blijft enkel in deze browser bewaard.</li>
+    </ol>
+    <div class="row"><input type="password" id="tokIn" placeholder="github_pat_…" autocomplete="off"><button class="btn main" id="tokGo">Verbind</button></div>
+    <div id="tokErr" class="err"></div>
+  </section>
+
+  <div id="app" class="grid" hidden>
+    <aside>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">Projecten</h2>
+        <button class="btn sm main" id="newBtn">+ Nieuw</button>
+      </div>
+      <div class="list" id="list"></div>
+    </aside>
+
+    <form id="form" autocomplete="off" novalidate>
+      <h2 id="formTitle">Nieuw project</h2>
+
+      <fieldset>
+        <legend>Soort</legend>
+        <label class="f"><span>Sectie</span>
+          <select id="cat">
+            <optgroup label="Video">
+              <option value="event">Aftermovie / event</option>
+              <option value="trouw">Trouwfilm</option>
+              <option value="promo">Promo</option>
+            </optgroup>
+            <optgroup label="Film">
+              <option value="fictie">Fictie</option>
+              <option value="docu">Documentaire</option>
+              <option value="iao">IAO</option>
+              <option value="film">Film (geen label)</option>
+            </optgroup>
+            <optgroup label="Overig">
+              <option value="persoonlijk">Persoonlijk</option>
+            </optgroup>
+          </select>
+        </label>
+        <div class="f" style="justify-content:flex-end;gap:10px">
+          <label class="chk" id="ritcsWrap"><input type="checkbox" id="ritcs"> RITCS-project</label>
+        </div>
+        <div class="f full"><span>Rollen</span><div class="chips" id="roles"></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Titel</legend>
+        <label class="f" id="Tw"><span>Titel</span><input type="text" id="T"><small id="Thint"></small></label>
+        <label class="f" id="Ow"><span>Ondertitel</span><input type="text" id="O"><small id="Ohint"></small></label>
+        <details id="adv">
+          <summary>Alle titelvelden (normaal automatisch)</summary>
+          <div class="in">
+            <label class="f"><span>gt — kaarttitel</span><input type="text" data-raw="gt"></label>
+            <label class="f"><span>gs — kaartondertitel</span><input type="text" data-raw="gs"></label>
+            <label class="f"><span>name — filmtitel</span><input type="text" data-raw="name"></label>
+            <label class="f"><span>sub</span><input type="text" data-raw="sub"></label>
+            <label class="f full"><span>label — lange titel (Enter = nieuwe regel)</span><textarea data-raw="label" rows="2"></textarea></label>
+            <label class="f full"><span>id — bestandsnaam / link</span><input type="text" id="pid"><small>kleine letters, cijfers en streepjes</small></label>
+          </div>
+        </details>
+      </fieldset>
+
+      <fieldset>
+        <legend>Datum</legend>
+        <label class="f"><span>Datum (of begin)</span><input type="date" id="t0"></label>
+        <label class="f"><span>Einddatum <small>(optioneel)</small></span><input type="date" id="t1"></label>
+        <label class="f full"><span>Zoals getoond</span><input type="text" id="date" placeholder="29 oktober 2026"><small>Vult zich vanzelf in; pas aan als je iets anders wil (bv. „2020”).</small></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Video</legend>
+        <label class="f full"><span>YouTube-link</span><input type="text" inputmode="url" id="yt" placeholder="https://youtu.be/…"><small id="ytHint"></small></label>
+        <label class="f"><span>Beeldverhouding</span>
+          <select id="ar">
+            <option value="">16:9 (standaard)</option>
+            <option value="1.85">1.85:1</option>
+            <option value="1.896">1.9:1</option>
+            <option value="2.344">2.35:1</option>
+            <option value="2.39">2.39:1</option>
+            <option value="4/3">4:3</option>
+            <option value="3/2">3:2</option>
+            <option value="1/1">1:1</option>
+            <option value="4/5">4:5</option>
+            <option value="9/16">9:16 (verticaal)</option>
+            <option value="custom">Anders…</option>
+          </select>
+          <input type="text" id="arC" placeholder="bv. 2.2" hidden>
+        </label>
+        <label class="f"><span>Taal audio <small>(optioneel)</small></span>
+          <select id="lang"><option value="">—</option><option>NL</option><option>EN</option><option>FR</option></select>
+        </label>
+        <div class="f full">
+          <span>Of: eigen videobestand (mp4, i.p.v. YouTube)</span>
+          <div class="drop" data-drop="vid">
+            <input type="file" id="vidIn" accept="video/mp4" hidden>
+            <button type="button" class="btn sm" onclick="vidIn.click()">Kies mp4</button>
+            <div id="vidInfo" class="hint"></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Beeld</legend>
+        <div class="f full">
+          <span>Cover <small>(leeg = YouTube-thumbnail)</small></span>
+          <div class="drop" data-drop="cover">
+            <div class="thumbs" id="covBox"></div>
+            <input type="file" id="covIn" accept="image/*" hidden>
+            <button type="button" class="btn sm" onclick="covIn.click()">Kies afbeelding</button>
+          </div>
+        </div>
+        <div class="f full">
+          <span>Stills voor de preview-slideshow <small>(meerdere tegelijk, 6–8 is ideaal)</small></span>
+          <div class="drop" data-drop="frames">
+            <div class="thumbs" id="frBox"></div>
+            <input type="file" id="frIn" accept="image/*" multiple hidden>
+            <button type="button" class="btn sm" onclick="frIn.click()">Voeg stills toe</button>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Plaatsing</legend>
+        <label class="chk"><input type="checkbox" id="feat"> Uitgelicht bovenaan</label>
+        <label class="chk"><input type="checkbox" id="noAll"> Niet tonen in Werk › Alles</label>
+      </fieldset>
+
+      <div class="bar">
+        <button class="btn main" id="save" type="submit">Publiceren</button>
+        <button class="btn bad" id="del" type="button" hidden>Verwijderen</button>
+        <div id="status"></div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const OWNER = "tristannijs", REPO = "tnm", BRANCH = "main", API = "https://api.github.com";
+const $ = id => document.getElementById(id);
+const ROLES = ["Camera","Montage","Regie","Script","Concept","Acteur","Kleur","Geluid","Productie","Videograaf"];
+const VIDCAT = {event:1, trouw:1, promo:1}, FILMCAT = {fictie:1, docu:1, iao:1, film:1}, TAGCAT = {fictie:1, docu:1, iao:1, persoonlijk:1};
+const CATNAME = {event:"Aftermovie", trouw:"Trouwfilm", promo:"Promo", fictie:"Fictie", docu:"Documentaire", iao:"IAO", film:"Film", persoonlijk:"Persoonlijk"};
+const MONTHS = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const ORDER = ["id","noAll","page","pageSub","ar","tags","cat","roles","gt","gs","name","label","sub","date","t0","t1","yt","cover","vids","frames","lang"];
+const COVER_W = 1600, FRAME_W = 320;
+
+let TOKEN = ""; try{ TOKEN = localStorage.getItem("tnm-gh") || ""; }catch(e){}
+let SRC = "", ITEMS = [], FEAT = [], cur = null;   // cur: {orig, idx} or null for new
+let cover = null, frames = [], vid = null;        // cover: {path}|{blob,url}; frames: [{path}|{blob,url}]
+let touched = new Set();
+
+/* ---------- GitHub ---------- */
+async function gh(path, opt = {}){
+  const r = await fetch(API + path, {...opt, headers:{Authorization:"Bearer " + TOKEN, Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", ...(opt.body ? {"Content-Type":"application/json"} : {})}});
+  if(!r.ok){ let m = r.status + ""; try{ m += " " + (await r.json()).message; }catch(e){} const err = new Error(m); err.status = r.status; throw err; }
+  return r.status === 204 ? null : r.json();
+}
+const repo = p => `/repos/${OWNER}/${REPO}${p}`;
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
+const b64enc = bytes => { let s = ""; for(let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+async function readFile(path, ref){ return b64dec((await gh(repo(`/contents/${path}?ref=${ref}`))).content); }
+async function blob(bytes){ return (await gh(repo("/git/blobs"), {method:"POST", body:JSON.stringify({content:b64enc(bytes), encoding:"base64"})})).sha; }
+
+/* ---------- data.js parsing ---------- */
+function skipStr(s, i){ const q = s[i]; let j = i + 1; while(j < s.length && s[j] !== q){ if(s[j] === "\\") j++; j++; } return j; }
+function scan(src){
+  const h = src.indexOf("window.PROJECTS"); if(h < 0) throw new Error("data.js: PROJECTS niet gevonden");
+  let i = src.indexOf("[", h), depth = 0, st = -1; const items = [];
+  for(; i < src.length; i++){
+    const c = src[i];
+    if(c === '"' || c === "'" || c === "`"){ i = skipStr(src, i); continue; }
+    if(c === "/" && src[i + 1] === "/"){ i = src.indexOf("\n", i); continue; }
+    if(c === "[" || c === "{" || c === "("){ depth++; if(c === "{" && depth === 2) st = i; }
+    else if(c === "]" || c === "}" || c === ")"){
+      if(c === "}" && depth === 2){ const text = src.slice(st, i + 1); items.push({s:st, e:i + 1, text, obj:Function("return (" + text + ")")()}); }
+      if(--depth === 0) break;
+    }
+  }
+  return items;
+}
+function parseFeat(src){ const m = src.match(/window\.FEATURED\s*=\s*(\[[^\]]*\])/); return m ? JSON.parse(m[1]) : []; }
+function setFeat(src, ids){ return src.replace(/window\.FEATURED\s*=\s*\[[^\]]*\]/, "window.FEATURED = [" + ids.map(x => JSON.stringify(x)).join(", ") + "]"); }
+const FR = [[4,3],[3,2],[16,9],[9,16],[1,1],[4,5]];
+function arStr(v){
+  if(typeof v === "string") return v;
+  for(const [a, b] of FR) if(Math.abs(v - a / b) < 1e-6) return a + "/" + b;
+  return String(+(+v).toFixed(4));
+}
+function ser(o){
+  const keys = ORDER.filter(k => k in o).concat(Object.keys(o).filter(k => !ORDER.includes(k)));
+  return "{" + keys.filter(k => o[k] !== undefined).map(k => k + ":" + (k === "ar" ? arStr(o[k]) : JSON.stringify(o[k]))).join(", ") + "}";
+}
+const canon = o => JSON.stringify(o, (k, v) => k === "ar" ? arStr(v) : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
+const lineStart = (s, i) => s.lastIndexOf("\n", i - 1) + 1;
+const group = o => FILMCAT[o.cat] ? 1 : 0;
+const when = o => o.t1 || o.t0 || "";
+
+function insertEntry(src, items, obj){
+  const text = ser(obj), g = group(obj), mine = items.filter(it => group(it.obj) === g);
+  const before = mine.find(it => when(it.obj) && when(it.obj) <= when(obj));
+  if(before){ const ls = lineStart(src, before.s); return src.slice(0, ls) + "  " + text + ",\n" + src.slice(ls); }
+  const last = mine.length ? mine[mine.length - 1] : items[items.length - 1];
+  if(!last){ const i = src.indexOf("[", src.indexOf("window.PROJECTS")) + 1; return src.slice(0, i) + "\n  " + text + src.slice(i); }
+  return src.slice(0, last.e) + ",\n  " + text + src.slice(last.e);
+}
+function removeEntry(src, it){
+  const after = src.slice(it.e).match(/^\s*,[ \t]*\n?/);
+  if(after) return src.slice(0, lineStart(src, it.s)) + src.slice(it.e + after[0].length);
+  const prev = src.slice(0, it.s).match(/,\s*$/);       // last element: drop preceding comma
+  return src.slice(0, it.s - prev[0].length) + src.slice(it.e);
+}
+
+/* ---------- helpers ---------- */
+const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, " en ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const ytId = s => { s = (s || "").trim(); const m = s.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : ""); };
+const stamp = () => new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+function autoDate(){
+  const a = $("t0").value, b = $("t1").value; if(!a) return "";
+  const [y0, m0, d0] = a.split("-").map(Number);
+  if(!b || b === a) return `${d0} ${MONTHS[m0 - 1]} ${y0}`;
+  const [y1, m1, d1] = b.split("-").map(Number);
+  if(y0 === y1 && m0 === m1) return `${d0}–${d1} ${MONTHS[m0 - 1]} ${y0}`;
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  return y0 === y1 ? `${cap(MONTHS[m0 - 1])} – ${MONTHS[m1 - 1]} ${y0}` : `${cap(MONTHS[m0 - 1])} ${y0} – ${MONTHS[m1 - 1]} ${y1}`;
+}
+function status(msg, cls = ""){ const s = $("status"); s.textContent = msg; s.className = cls; }
+
+async function toJpeg(file, maxW, q = .86){
+  let src;
+  try{ src = await createImageBitmap(file); }
+  catch(e){ src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("Kan " + file.name + " niet lezen")); im.src = URL.createObjectURL(file); }); }
+  const w0 = src.width, h0 = src.height, k = Math.min(1, maxW / w0), w = Math.round(w0 * k), h = Math.round(h0 * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, w, h);
+  const b = await new Promise(r => c.toBlob(r, "image/jpeg", q));
+  return {blob:b, url:URL.createObjectURL(b), w:w0, h:h0};
+}
+
+/* ---------- list ---------- */
+function renderList(){
+  const L = $("list"); L.innerHTML = "";
+  [[0, "Video & overig"], [1, "Film"]].forEach(([g, name]) => {
+    const h = document.createElement("div"); h.className = "grp"; h.textContent = name; L.appendChild(h);
+    ITEMS.forEach((it, idx) => {
+      const o = it.obj; if(group(o) !== g) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = "item" + (cur && cur.idx === idx ? " on" : "");
+      b.style.setProperty("--c", `var(--c-${o.cat})`);
+      const t = (o.gt && o.gs ? o.gt + ": " + o.gs : o.gt || o.name || o.label || o.id).replace(/\n/g, " ");
+      b.innerHTML = `<i></i><b></b><span></span>`; b.children[1].textContent = t; b.children[2].textContent = (o.t0 || o.date || "").slice(0, 4);
+      b.title = `${CATNAME[o.cat] || o.cat} · ${o.id}`;
+      b.onclick = () => edit(idx); L.appendChild(b);
+    });
+  });
+}
+
+/* ---------- form ---------- */
+const raw = k => document.querySelector(`[data-raw="${k}"]`);
+function syncTitles(){
+  const T = $("T").value.trim(), O = $("O").value.trim(), c = $("cat").value, film = !!FILMCAT[c];
+  const set = (k, v) => { if(!touched.has(k)) raw(k).value = v; };
+  if(film){ set("name", T); set("sub", O); set("gt", ""); set("gs", ""); set("label", ""); }
+  else { set("gt", T); set("gs", O); set("label", T); set("sub", O || (VIDCAT[c] ? CATNAME[c] : "")); set("name", ""); }
+  if(!cur && !touched.has("id")) $("pid").value = slug(T);
+  $("Thint").textContent = film ? "bv. „Nieuw Gent”" : "bv. klant of event — „Dokfeesten”, „Docho Vintage”";
+  $("Ohint").textContent = film ? "bv. „BA2 Editing” (leeg mag)" : "bv. „Fall Drop” of „Aftermovie” (leeg mag)";
+}
+function syncCat(){
+  const c = $("cat").value;
+  $("ritcsWrap").hidden = !FILMCAT[c] || c === "film";
+  syncTitles();
+}
+function roleChips(sel){
+  const box = $("roles"); box.innerHTML = "";
+  const all = ROLES.concat(sel.filter(r => !ROLES.includes(r)));
+  all.forEach(r => { const l = document.createElement("label"); l.innerHTML = `<input type="checkbox" value="${r}"${sel.includes(r) ? " checked" : ""}> ${r}`; box.appendChild(l); });
+}
+function thumbs(){
+  const cb = $("covBox"); cb.innerHTML = "";
+  if(cover){ cb.appendChild(th(cover.url || "../" + cover.path, () => { cover = null; thumbs(); }, "cover", true)); }
+  const fb = $("frBox"); fb.innerHTML = "";
+  frames.forEach((f, i) => fb.appendChild(th(f.url || "../" + f.path, () => { frames.splice(i, 1); thumbs(); }, String(i + 1))));
+  $("vidInfo").textContent = vid ? (vid.file ? `${vid.file.name} · ${(vid.file.size / 1048576).toFixed(1)} MB` : vid.src) : "";
+}
+function th(src, rm, tag, big){
+  const d = document.createElement("div"); d.className = "th" + (big ? " cov" : "");
+  d.innerHTML = `<img alt=""><button type="button" aria-label="Verwijder">×</button><em></em>`;
+  d.querySelector("img").src = src; d.querySelector("em").textContent = tag; d.querySelector("button").onclick = rm;
+  return d;
+}
+function blank(){
+  cur = null; cover = null; frames = []; vid = null; touched = new Set();
+  $("form").reset(); $("arC").hidden = true; $("date").dataset.auto = "1";
+  document.querySelectorAll("[data-raw]").forEach(e => e.value = "");
+  roleChips(["Camera", "Montage"]); $("ritcs").checked = true;
+  $("Tw").hidden = $("Ow").hidden = false; $("adv").open = false; $("pid").readOnly = false;
+  $("formTitle").textContent = "Nieuw project"; $("del").hidden = true; $("save").textContent = "Publiceren";
+  $("ytHint").textContent = ""; syncCat(); thumbs(); renderList(); status("");
+}
+function edit(idx){
+  blank(); cur = {idx, orig:ITEMS[idx].obj}; const o = cur.orig;
+  $("formTitle").textContent = "Bewerk: " + (o.gt || o.name || o.label || o.id).replace(/\n/g, " ");
+  $("cat").value = o.cat; $("ritcs").checked = (o.tags || []).includes("ritcs");
+  roleChips(o.roles || []);
+  ["gt", "gs", "name", "label", "sub"].forEach(k => { raw(k).value = o[k] || ""; touched.add(k); });
+  $("Tw").hidden = $("Ow").hidden = true; $("adv").open = true;
+  $("pid").value = o.id; $("pid").readOnly = true; touched.add("id");
+  $("t0").value = o.t0 || ""; $("t1").value = o.t1 || ""; $("date").value = o.date || ""; $("date").dataset.auto = (o.date || "") === autoDate() ? "1" : "";
+  $("yt").value = o.yt ? "https://youtu.be/" + o.yt : "";
+  const a = o.ar === undefined ? "" : arStr(o.ar), opt = [...$("ar").options].find(x => x.value === a);
+  if(opt) $("ar").value = a; else { $("ar").value = "custom"; $("arC").hidden = false; $("arC").value = a; }
+  $("lang").value = o.lang || ""; $("feat").checked = FEAT.includes(o.id); $("noAll").checked = !!o.noAll;
+  cover = o.cover ? {path:o.cover} : null; frames = (o.frames || []).map(p => ({path:p}));
+  vid = o.vids && o.vids.length === 1 ? {src:o.vids[0].src} : null;
+  $("del").hidden = false; $("save").textContent = "Wijzigingen publiceren";
+  $("ritcsWrap").hidden = !FILMCAT[o.cat] || o.cat === "film";
+  thumbs(); renderList(); scrollTo({top:0, behavior:"smooth"});
+}
+function collect(){
+  const o = cur ? JSON.parse(JSON.stringify(cur.orig)) : {};
+  if(cur && cur.orig.vids) o.vids = cur.orig.vids;            // keep as-is (may hold computed values)
+  const c = $("cat").value, id = $("pid").value.trim();
+  if(!/^[a-z0-9-]+$/.test(id)) throw new Error("Ongeldige id — vul een titel in");
+  if(!cur && ITEMS.some(it => it.obj.id === id)) throw new Error(`id „${id}” bestaat al — pas het aan onder „Alle titelvelden”`);
+  o.id = id;
+  const oldCat = cur ? cur.orig.cat : null; o.cat = c;
+  let tags = (o.tags || []).filter(t => t !== oldCat && t !== "ritcs" && t !== c);
+  if(TAGCAT[c]) tags.unshift(c);
+  if($("ritcs").checked && FILMCAT[c] && c !== "film") tags.push("ritcs");
+  if(tags.length || (cur && Array.isArray(cur.orig.tags) && cur.orig.tags.length === 0 && !VIDCAT[c])) o.tags = tags; else delete o.tags;
+  const roles = [...$("roles").querySelectorAll("input:checked")].map(x => x.value);
+  if(roles.length) o.roles = roles; else delete o.roles;
+  ["gt", "gs", "name", "label", "sub"].forEach(k => { const v = raw(k).value.trim(); if(v) o[k] = v; else delete o[k]; });
+  if(!o.gt && !o.name && !o.label) throw new Error("Geef een titel");
+  o.date = $("date").value.trim();
+  o.t0 = $("t0").value; if($("t1").value && $("t1").value !== o.t0) o.t1 = $("t1").value; else delete o.t1;
+  const y = ytId($("yt").value); if(y) o.yt = y; else delete o.yt;
+  let a = $("ar").value === "custom" ? $("arC").value.trim().replace(",", ".").replace(":", "/") : $("ar").value;
+  if(a && !/^\d+(\.\d+)?(\/\d+(\.\d+)?)?$/.test(a)) throw new Error("Beeldverhouding: bv. 2.2 of 4/3");
+  if(a) o.ar = a; else delete o.ar;
+  const l = $("lang").value; if(l) o.lang = l; else delete o.lang;
+  if($("noAll").checked) o.noAll = true; else delete o.noAll;
+  if(!o.yt && !vid && !o.vids) throw new Error("Geef een YouTube-link of een videobestand");
+  return o;
+}
+
+/* ---------- publish ---------- */
+async function publish(mode){
+  const btn = $("save"); btn.disabled = true; $("del").disabled = true;
+  try{
+    const o = mode === "del" ? cur.orig : collect();
+    status("Ophalen van de laatste versie…");
+    const ref = await gh(repo(`/git/ref/heads/${BRANCH}`)), head = ref.object.sha;
+    const baseTree = (await gh(repo(`/git/commits/${head}`))).tree.sha;
+    let src = await readFile("js/data.js", head);
+    const items = scan(src), at = cur ? items.findIndex(it => it.obj.id === cur.orig.id) : -1;
+    if(cur && at < 0) throw new Error("Dit project bestaat niet meer online — herlaad de pagina");
+    const tree = [], st = stamp(), oldPaths = new Set();
+    if(cur){ const p = items[at].obj; if(p.cover) oldPaths.add(p.cover); (p.frames || []).forEach(x => oldPaths.add(x)); (p.vids || []).forEach(v => { oldPaths.add(v.src); if(v.poster) oldPaths.add(v.poster); }); }
+
+    if(mode !== "del"){
+      if(cover && cover.blob){
+        o.cover = `assets/covers/${o.id}${cur && cur.orig.cover ? "-" + st : ""}.jpg`;
+        status("Cover uploaden…"); tree.push({path:o.cover, mode:"100644", type:"blob", sha:await blob(new Uint8Array(await cover.blob.arrayBuffer()))});
+      } else if(cover) o.cover = cover.path; else delete o.cover;
+      const fr = [];
+      for(let i = 0; i < frames.length; i++){
+        const f = frames[i];
+        if(f.blob){ const p = `assets/frames/${o.id}-${st}-${i + 1}.jpg`; status(`Still ${i + 1}/${frames.length} uploaden…`); tree.push({path:p, mode:"100644", type:"blob", sha:await blob(new Uint8Array(await f.blob.arrayBuffer()))}); fr.push(p); }
+        else fr.push(f.path);
+      }
+      if(fr.length) o.frames = fr; else delete o.frames;
+      if(vid && vid.file){
+        const p = `assets/${o.id}/${o.id}${cur ? "-" + st : ""}.mp4`; status("Video uploaden (kan even duren)…");
+        tree.push({path:p, mode:"100644", type:"blob", sha:await blob(new Uint8Array(await vid.file.arrayBuffer()))});
+        o.vids = [{src:p, ...(o.cover ? {poster:o.cover} : {})}];
+      }
+      if(!o.yt && !o.vids) throw new Error("Geef een YouTube-link of een videobestand");
+      const same = cur && canon(o) === canon(items[at].obj);   // untouched: keep the original text exactly
+      src = cur ? (same ? src : src.slice(0, items[at].s) + ser(o) + src.slice(items[at].e)) : insertEntry(src, items, o);
+      let feat = parseFeat(src).filter(x => x !== o.id);
+      if($("feat").checked) feat.push(o.id);
+      src = setFeat(src, feat);
+    } else {
+      src = removeEntry(src, items[at]);
+      src = setFeat(src, parseFeat(src).filter(x => x !== o.id));
+    }
+    const check = scan(src); // must still parse
+    if(check.length !== items.length + (mode === "del" ? -1 : cur ? 0 : 1)) throw new Error("Interne fout bij het aanpassen van data.js — niets gepubliceerd");
+    const own = new RegExp("^assets/(covers|frames|" + o.id + ")/");
+    oldPaths.forEach(p => { if(own.test(p) && !src.includes('"' + p + '"')) tree.push({path:p, mode:"100644", type:"blob", sha:null}); });
+    tree.push({path:"js/data.js", mode:"100644", type:"blob", content:src});
+    let idx = await readFile("index.html", head);
+    idx = idx.replace(/js\/data\.js\?v=\d+/, "js/data.js?v=" + st);
+    tree.push({path:"index.html", mode:"100644", type:"blob", content:idx});
+
+    status("Publiceren…");
+    const t = await gh(repo("/git/trees"), {method:"POST", body:JSON.stringify({base_tree:baseTree, tree})});
+    const name = (o.gt && o.gs ? o.gt + ": " + o.gs : o.gt || o.name || o.label).replace(/\n/g, " ");
+    const msg = (mode === "del" ? "Verwijder " : cur ? "Bewerk " : "Nieuw project: ") + name + "\n\nVia /admin";
+    const c = await gh(repo("/git/commits"), {method:"POST", body:JSON.stringify({message:msg, tree:t.sha, parents:[head]})});
+    await gh(repo(`/git/refs/heads/${BRANCH}`), {method:"PATCH", body:JSON.stringify({sha:c.sha})});
+
+    SRC = src; ITEMS = scan(src); FEAT = parseFeat(src);
+    const keepId = mode === "del" ? null : o.id;
+    if(keepId){ const i = ITEMS.findIndex(it => it.obj.id === keepId); edit(i); } else blank();
+    status(mode === "del" ? "Verwijderd. Binnen ±1 minuut weg van de site." : "Gepubliceerd. Binnen ±1 minuut live (herlaad de site).", "ok");
+  }catch(e){
+    console.error(e);
+    status(e.status === 409 || e.status === 422 ? "Er kwam net een andere wijziging tussen — probeer opnieuw." : e.status === 401 || e.status === 403 ? "GitHub weigert de sleutel (" + e.message + "). Check de rechten: Contents → Read and write." : e.message, "bad");
+  }finally{ btn.disabled = false; $("del").disabled = false; }
+}
+
+/* ---------- events ---------- */
+$("cat").onchange = syncCat;
+$("T").oninput = $("O").oninput = syncTitles;
+document.querySelectorAll("[data-raw]").forEach(e => e.addEventListener("input", () => touched.add(e.dataset.raw)));
+$("pid").oninput = () => { touched.add("id"); };
+const dateSync = () => { if($("date").dataset.auto) $("date").value = autoDate(); };
+$("t0").oninput = $("t1").oninput = dateSync;
+$("date").oninput = () => { $("date").dataset.auto = $("date").value ? "" : "1"; };
+$("ar").onchange = () => { $("arC").hidden = $("ar").value !== "custom"; };
+$("yt").oninput = () => { const y = ytId($("yt").value); $("ytHint").textContent = $("yt").value && !y ? "Geen geldige YouTube-link" : y ? "ID: " + y : ""; };
+async function addCover(file){
+  if(!file) return; status("Cover verwerken…");
+  try{ cover = await toJpeg(file, COVER_W); const r = cover.w / cover.h;
+    if(!cur && !$("ar").value && Math.abs(r - 16 / 9) > .03){ const m = [...$("ar").options].map(x => x.value).filter(v => v && v !== "custom").find(v => Math.abs(Function("return " + v)() - r) < .03); if(m){ $("ar").value = m; } }
+    thumbs(); status(""); }catch(e){ status(e.message, "bad"); }
+}
+async function addFrames(files){
+  status("Stills verwerken…");
+  try{ for(const f of files) frames.push(await toJpeg(f, FRAME_W, .84)); thumbs(); status(""); }catch(e){ status(e.message, "bad"); }
+}
+$("covIn").onchange = e => { addCover(e.target.files[0]); e.target.value = ""; };
+$("frIn").onchange = e => { addFrames([...e.target.files]); e.target.value = ""; };
+$("vidIn").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if(!f) return; if(f.size > 95 * 1048576){ status("Video is groter dan 95 MB — GitHub weigert dat. Exporteer kleiner.", "bad"); return; } vid = {file:f}; thumbs(); };
+document.querySelectorAll("[data-drop]").forEach(d => {
+  d.addEventListener("dragover", e => { e.preventDefault(); d.classList.add("over"); });
+  d.addEventListener("dragleave", () => d.classList.remove("over"));
+  d.addEventListener("drop", e => { e.preventDefault(); d.classList.remove("over"); const fs = [...e.dataTransfer.files];
+    if(d.dataset.drop === "cover") addCover(fs.find(f => f.type.startsWith("image/")));
+    else if(d.dataset.drop === "frames") addFrames(fs.filter(f => f.type.startsWith("image/")));
+    else { const f = fs.find(f => f.type === "video/mp4"); if(f){ vid = {file:f}; thumbs(); } } });
+});
+$("newBtn").onclick = blank;
+$("form").onsubmit = e => { e.preventDefault(); publish(cur ? "edit" : "new"); };
+let armT;
+$("del").onclick = () => {
+  const b = $("del");
+  if(!b.classList.contains("armed")){ b.classList.add("armed"); b.textContent = "Zeker? Klik nog eens"; clearTimeout(armT); armT = setTimeout(() => { b.classList.remove("armed"); b.textContent = "Verwijderen"; }, 4000); return; }
+  b.classList.remove("armed"); b.textContent = "Verwijderen"; publish("del");
+};
+
+/* ---------- boot ---------- */
+async function boot(){
+  try{
+    const [u, ref] = await Promise.all([gh("/user").catch(() => null), gh(repo(`/git/ref/heads/${BRANCH}`))]);
+    SRC = await readFile("js/data.js", ref.object.sha); ITEMS = scan(SRC); FEAT = parseFeat(SRC);
+    $("login").hidden = true; $("app").hidden = false;
+    $("who").innerHTML = `${u ? u.login + " · " : ""}<a href="#" id="out">sleutel vergeten</a>`;
+    $("out").onclick = e => { e.preventDefault(); try{ localStorage.removeItem("tnm-gh"); }catch(x){} location.reload(); };
+    blank();
+  }catch(e){
+    $("app").hidden = true; $("login").hidden = false;
+    if(TOKEN) $("tokErr").textContent = e.status === 401 ? "Sleutel ongeldig of verlopen." : e.status === 404 || e.status === 403 ? "Sleutel heeft geen toegang tot tristannijs/tnm (Contents: Read and write)." : e.message;
+  }
+}
+$("tokGo").onclick = () => { TOKEN = $("tokIn").value.trim(); if(!TOKEN) return; try{ localStorage.setItem("tnm-gh", TOKEN); }catch(e){} $("tokErr").textContent = ""; boot(); };
+$("tokIn").onkeydown = e => { if(e.key === "Enter") $("tokGo").click(); };
+if(TOKEN) boot(); else $("login").hidden = false;
+})();
+</script>
+</body>
+</html>
