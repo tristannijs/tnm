@@ -2,7 +2,6 @@
   const {glide, glideTo, esc, resume, clip: CL} = window.TNM;
   const $ = s => document.querySelector(s);
   const D = s => Date.parse(s+"T12:00:00Z");
-  const DAY = 864e5;
   const P = window.PROJECTS;
   const BY = Object.fromEntries(P.map(p=>[p.id,p]));
   const COLOR = c => "var(--c-"+(["fictie","docu","iao","film"].includes(c)?"ritcs":c)+")";
