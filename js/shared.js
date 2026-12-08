@@ -150,11 +150,12 @@ window.TNM = (() => {
     pos: (p, vis) => vis >= 1 ? .5 : Math.min(1, Math.max(0, (p - vis / 2) / (1 - vis))),
     // Safari sometimes stops a clip by itself (a clip that never fires "ended", or playback paused by the system):
     // if the current clip stands still, nudge it, and move on to the next one if that doesn't help
-    // Low Power Mode on iPhone refuses autoplay: then hold the current frame (no skipping through stills)
-    // and start playing on the first tap anywhere, which also unlocks the other clips of the hero.
-    watchdog(current, active){
-      let lastT = -1, still = 0, blocked = false;
-      const tryPlay = v => v.play().then(() => { blocked = false; }, e => { if(e && e.name === "NotAllowedError") blocked = true; });
+    // Low Power Mode on iPhone refuses autoplay. Then the hero plays on as images: Safari animates an mp4 inside an <img>,
+    // which Low Power Mode leaves alone. If even that fails, the clips' stills with a slow zoom. A tap anywhere
+    // brings back the real videos. fb = {box, next() → the clip after the shown one}
+    watchdog(current, active, fb){
+      let lastT = -1, still = 0, blocked = false, alt = null;
+      const tryPlay = v => v.play().then(() => { blocked = false; if(alt){ alt.stop(); alt = null; } }, e => { if(e && e.name === "NotAllowedError") blocked = true; });
       const unlock = () => {
         if(!blocked) return;
         const v = current(), box = v.parentElement;
@@ -164,15 +165,49 @@ window.TNM = (() => {
       ["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlock, {capture:true, passive:true}));
       setInterval(() => {
         const v = current();
-        if(!active() || document.hidden){ still = 0; return; }
+        const on = active();
+        if(!(on || fb && fb.want && fb.want()) || document.hidden){ still = 0; if(alt){ alt.stop(); alt = null; } return; }
         if(v.paused && !v.ended) tryPlay(v);
-        if(blocked){ still = 0; lastT = -1; return; }
+        if(blocked){ still = 0; lastT = -1; if(fb && !alt && v.clip) alt = clip.alt(fb.box, v.clip, fb.next); return; }
+        if(!on){ still = 0; return; }
         if(v.currentTime !== lastT){ lastT = v.currentTime; still = 0; return; }
         still++;
         const end = v.duration - v.currentTime < .3 || v.ended;
         if((end && still >= 2) || (v.readyState >= 3 && still >= 6) || still >= 16){ still = 0; lastT = -1; v.dispatchEvent(new Event("ended")); }
       }, 500);
       document.addEventListener("visibilitychange", () => { if(!document.hidden && active()) tryPlay(current()); });
+    },
+    alt(box, first, next){
+      const el = document.createElement("div"); el.className = "alt"; box.appendChild(el);
+      let mode = "mp4", timer = 0, stopped = false, shown = null;
+      const file = c => MQ.matches && c.mob ? c.mob : c.src;              // H.264: what an <img> surely decodes
+      const fit = (im, c) => { if(!(MQ.matches && c.mob)){ const [x, y] = clip.at(c, 0, box); im.style.objectPosition = `${x * 100}% ${y * 100}%`; } };
+      const warm = c => { if(mode === "mp4") fetch(file(c)).catch(() => {}); else new Image().src = clip.poster(c); };
+      function show(c){
+        if(stopped) return;
+        const im = new Image(); im.alt = ""; im.draggable = false; fit(im, c);
+        let ok = false;
+        const fail = () => { if(ok || stopped || mode !== "mp4") return; mode = "still"; el.classList.add("kb"); im.remove(); show(c); };
+        const guard = setTimeout(fail, 3500);
+        im.onerror = () => { clearTimeout(guard); fail(); };
+        im.onload = () => {
+          if(stopped || ok) return;
+          if(mode === "mp4" && !im.naturalWidth){ clearTimeout(guard); fail(); return; }
+          ok = true; clearTimeout(guard);
+          requestAnimationFrame(() => {
+            im.classList.add("on");
+            const old = shown; shown = im;
+            if(old) setTimeout(() => old.remove(), mode === "mp4" ? 50 : 900);
+            const n = next(); warm(n);
+            const ms = mode === "mp4" ? Math.max(.4, c.dur || 3) * 1000 : Math.min(6, Math.max(3.5, c.dur || 0)) * 1000;
+            timer = setTimeout(() => show(n), ms);
+          });
+        };
+        im.src = mode === "mp4" ? file(c) : clip.poster(c);
+        el.appendChild(im);
+      }
+      show(first);
+      return { stop(){ stopped = true; clearTimeout(timer); el.classList.add("out"); setTimeout(() => el.remove(), 400); } };
     }
   };
 

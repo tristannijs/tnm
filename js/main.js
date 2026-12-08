@@ -165,7 +165,7 @@
     vids.forEach(v => v.addEventListener("loadedmetadata", () => place(v)));
     addEventListener("resize", () => { vids.forEach(v => place(v)); if(cv) paint(vids[cur], vids[cur].currentTime); });
 
-    CL.watchdog(() => vids[cur], () => playing);
+    CL.watchdog(() => vids[cur], () => playing, {box:l, next});
     let started = false;
     async function start(){
       if(started) return; started = true;

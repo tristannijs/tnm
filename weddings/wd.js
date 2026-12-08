@@ -204,7 +204,8 @@
       play(n);
     }));
 
-    CL.watchdog(() => vids[cur], () => seen && begun);
+    let ak = k;
+    CL.watchdog(() => vids[cur], () => seen && begun, {box:bg, want: () => seen, next: () => HERO[ak = (ak + 1) % HERO.length]});
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; seen ? play(vids[cur]) : vids[cur].pause(); }).observe($("#hero"));
   })();
 
