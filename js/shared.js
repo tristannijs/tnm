@@ -150,18 +150,29 @@ window.TNM = (() => {
     pos: (p, vis) => vis >= 1 ? .5 : Math.min(1, Math.max(0, (p - vis / 2) / (1 - vis))),
     // Safari sometimes stops a clip by itself (a clip that never fires "ended", or playback paused by the system):
     // if the current clip stands still, nudge it, and move on to the next one if that doesn't help
+    // Low Power Mode on iPhone refuses autoplay: then hold the current frame (no skipping through stills)
+    // and start playing on the first tap anywhere, which also unlocks the other clips of the hero.
     watchdog(current, active){
-      let lastT = -1, still = 0;
+      let lastT = -1, still = 0, blocked = false;
+      const tryPlay = v => v.play().then(() => { blocked = false; }, e => { if(e && e.name === "NotAllowedError") blocked = true; });
+      const unlock = () => {
+        if(!blocked) return;
+        const v = current(), box = v.parentElement;
+        tryPlay(v);
+        if(box) box.querySelectorAll("video").forEach(o => { if(o !== v) o.play().then(() => { if(o !== current()) o.pause(); }, () => {}); });
+      };
+      ["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlock, {capture:true, passive:true}));
       setInterval(() => {
         const v = current();
         if(!active() || document.hidden){ still = 0; return; }
-        if(v.paused && !v.ended) v.play().catch(() => {});
+        if(v.paused && !v.ended) tryPlay(v);
+        if(blocked){ still = 0; lastT = -1; return; }
         if(v.currentTime !== lastT){ lastT = v.currentTime; still = 0; return; }
         still++;
         const end = v.duration - v.currentTime < .3 || v.ended;
         if((end && still >= 2) || (v.readyState >= 3 && still >= 6) || still >= 16){ still = 0; lastT = -1; v.dispatchEvent(new Event("ended")); }
       }, 500);
-      document.addEventListener("visibilitychange", () => { if(!document.hidden && active()) current().play().catch(() => {}); });
+      document.addEventListener("visibilitychange", () => { if(!document.hidden && active()) tryPlay(current()); });
     }
   };
 
