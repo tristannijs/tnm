@@ -51,15 +51,15 @@ window.CLIPS = {
    "poster": "assets/clips/ritcs/elevator_2.jpg",
    "project": "elevator",
    "dur": 2.12,
-   "x": 0.581,
-   "y": 0.871,
+   "x": 0.503,
+   "y": 0.433,
    "cuts": [],
    "manual": true,
    "hevc": "assets/clips/ritcs/elevator_2-hevc.mp4",
    "mob": "assets/clips/ritcs/elevator_2-mob.mp4",
-   "mobkey": "fb9ce14e",
+   "mobkey": "14d3ceea",
    "mobposter": "assets/clips/ritcs/elevator_2-mob.jpg",
-   "v": "ecf5d472"
+   "v": "63185806"
   },
   {
    "src": "assets/clips/ritcs/elevator_3.mp4",
@@ -67,15 +67,15 @@ window.CLIPS = {
    "poster": "assets/clips/ritcs/elevator_3.jpg",
    "project": "elevator",
    "dur": 4.04,
-   "x": 0.588,
-   "y": 0.612,
+   "x": 0.505,
+   "y": 0.484,
    "cuts": [],
    "manual": true,
    "hevc": "assets/clips/ritcs/elevator_3-hevc.mp4",
    "mob": "assets/clips/ritcs/elevator_3-mob.mp4",
-   "mobkey": "3758a990",
+   "mobkey": "f86c0798",
    "mobposter": "assets/clips/ritcs/elevator_3-mob.jpg",
-   "v": "468d7f49"
+   "v": "49e1bc25"
   },
   {
    "src": "assets/clips/ritcs/filippenzen_1.mp4",
@@ -720,7 +720,7 @@ window.CLIPS = {
    ],
    "focus": [
     [
-     0.0,
+     0,
      0.5,
      0.19,
      0
@@ -733,15 +733,64 @@ window.CLIPS = {
     ],
     [
      4.32,
-     0.5,
-     0.5,
+     0.632,
+     0.505,
+     1
+    ],
+    [
+     4.72,
+     0.498,
+     0.513,
+     1
+    ],
+    [
+     5,
+     0.299,
+     0.615,
+     1
+    ],
+    [
+     5.24,
+     0.258,
+     0.565,
+     1
+    ],
+    [
+     5.44,
+     0.41,
+     0.474,
+     1
+    ],
+    [
+     5.72,
+     0.445,
+     0.524,
+     1
+    ],
+    [
+     5.96,
+     0.408,
+     0.608,
+     1
+    ],
+    [
+     6.32,
+     0.408,
+     0.608,
+     1
+    ],
+    [
+     6.72,
+     0.476,
+     0.531,
      0
     ]
    ],
-   "v": "e8e158f5",
+   "v": "3a0b8140",
    "mob": "assets/clips/ritcs/wajow_1-mob.mp4",
    "mobposter": "assets/clips/ritcs/wajow_1-mob.jpg",
-   "mobkey": "a022678c"
+   "mobkey": "ee2fe44b",
+   "manual": true
   },
   {
    "src": "assets/clips/ritcs/wajow_2.mp4",
@@ -750,13 +799,14 @@ window.CLIPS = {
    "poster": "assets/clips/ritcs/wajow_2.jpg",
    "project": "wajow",
    "dur": 3.8,
-   "x": 0.5,
-   "y": 0.5,
+   "x": 0.361,
+   "y": 0.512,
    "cuts": [],
-   "v": "5adb67ee",
+   "v": "14278700",
    "mob": "assets/clips/ritcs/wajow_2-mob.mp4",
    "mobposter": "assets/clips/ritcs/wajow_2-mob.jpg",
-   "mobkey": "2f0f138f"
+   "mobkey": "3c3c8aca",
+   "manual": true
   }
  ],
  "videografie": [
