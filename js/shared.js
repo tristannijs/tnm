@@ -152,7 +152,7 @@ window.TNM = (() => {
       const alt = document.createElement("a");
       alt.className = "logo-alt"; alt.href = other.href; alt.tabIndex = -1;
       alt.setAttribute("aria-label", wd ? "Tristan Nijs Media Weddings" : "Tristan Nijs Media");
-      alt.innerHTML = `<span class="lg" style="--m:url(${ASSETS}${wd ? "wd/logo-weddings.png" : "logo.png"});aspect-ratio:${wd ? "1138/160" : "1320/245"};height:${wd ? 30.63 : 30}px"></span>`;
+      alt.innerHTML = `<span class="lg" style="--m:url(${ASSETS}${wd ? "wd/logo-wd.png" : "logo-tnm.png"});aspect-ratio:${wd ? "1779/245" : "1321/245"};height:30px"></span>`;
       bar.appendChild(alt);
       const open = on => { bar.classList.toggle("alt-open", on); alt.tabIndex = on ? 0 : -1; };
       logo.addEventListener("click", e => {
