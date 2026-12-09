@@ -293,12 +293,32 @@ window.TNM = (() => {
         if(v.paused && !v.ended) tryPlay(v);
         if(blocked){ still = 0; lastT = -1; if(fb && !alt && v.clip) alt = clip.alt(fb.box, v.clip, fb.next); return; }
         if(!on){ still = 0; return; }
-        if(v.currentTime !== lastT){ lastT = v.currentTime; still = 0; return; }
+        if(v.currentTime !== lastT){ lastT = v.currentTime; still = 0; v.kicked = false; return; }
         still++;
         const end = v.duration - v.currentTime < .3 || v.ended;
-        if((end && still >= 2) || (v.readyState >= 3 && still >= 6) || still >= 16){ still = 0; lastT = -1; v.dispatchEvent(new Event("ended")); }
+        // stuck mid-clip for 2 s (Safari drops its video decoders after the Mac or the tab was idle a while):
+        // reload the clip at the same spot once, before giving up on it
+        if(!end && still === 4 && !v.kicked){ v.kicked = true; revive(v, true); return; }
+        if((end && still >= 2) || (v.readyState >= 3 && still >= 6) || still >= 16){
+          still = 0; lastT = -1;
+          const box = v.parentElement;           // the clip that comes next must be able to play too
+          if(box) box.querySelectorAll("video").forEach(o => { if(o !== v && (o.error || o.readyState < 2)) revive(o, false); });
+          v.dispatchEvent(new Event("ended"));
+        }
       }, 500);
-      document.addEventListener("visibilitychange", () => { if(!document.hidden && active()) tryPlay(current()); });
+      // fresh source at the same time; play on if it should
+      const revive = (v, run) => {
+        if(!v.clip) return;
+        const t = v.currentTime || v.startT || 0, u = (v.currentSrc || v.src).split("#")[0];
+        if(!u) return;
+        v.src = u + "#t=" + t.toFixed(3); v.load();
+        if(run) v.play().catch(() => {});
+      };
+      document.addEventListener("visibilitychange", () => {
+        if(document.hidden || !active()) return;
+        const v = current(); still = 0; lastT = -1;
+        if(v.error || v.readyState < 2) revive(v, true); else tryPlay(v);
+      });
     },
     alt(box, first, next){
       const el = document.createElement("div"); el.className = "alt"; box.appendChild(el);
