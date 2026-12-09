@@ -704,6 +704,59 @@ window.CLIPS = {
    "mobkey": "ecae0849",
    "mobposter": "assets/clips/ritcs/tenAnker_3-mob.jpg",
    "v": "daa017a6"
+  },
+  {
+   "src": "assets/clips/ritcs/wajow_1.mp4",
+   "av1": "assets/clips/ritcs/wajow_1-av1.mp4",
+   "hevc": "assets/clips/ritcs/wajow_1-hevc.mp4",
+   "poster": "assets/clips/ritcs/wajow_1.jpg",
+   "project": "wajow",
+   "dur": 8.12,
+   "x": 0.5,
+   "y": 0.19,
+   "cuts": [
+    1.68,
+    4.32
+   ],
+   "focus": [
+    [
+     0.0,
+     0.5,
+     0.19,
+     0
+    ],
+    [
+     1.68,
+     0.338,
+     0.716,
+     0
+    ],
+    [
+     4.32,
+     0.5,
+     0.5,
+     0
+    ]
+   ],
+   "v": "e8e158f5",
+   "mob": "assets/clips/ritcs/wajow_1-mob.mp4",
+   "mobposter": "assets/clips/ritcs/wajow_1-mob.jpg",
+   "mobkey": "a022678c"
+  },
+  {
+   "src": "assets/clips/ritcs/wajow_2.mp4",
+   "av1": "assets/clips/ritcs/wajow_2-av1.mp4",
+   "hevc": "assets/clips/ritcs/wajow_2-hevc.mp4",
+   "poster": "assets/clips/ritcs/wajow_2.jpg",
+   "project": "wajow",
+   "dur": 3.8,
+   "x": 0.5,
+   "y": 0.5,
+   "cuts": [],
+   "v": "5adb67ee",
+   "mob": "assets/clips/ritcs/wajow_2-mob.mp4",
+   "mobposter": "assets/clips/ritcs/wajow_2-mob.jpg",
+   "mobkey": "2f0f138f"
   }
  ],
  "videografie": [
