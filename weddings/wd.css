@@ -271,3 +271,8 @@ img,video,canvas{-webkit-user-drag:none;user-select:none;-webkit-user-select:non
 .alt.kb img{transition:opacity .8s}.alt.kb img.on{animation:kb 6s linear both}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
 
+
+/* phones, at the top: tapping the logo drops the other site's logo under it (js/shared.js) */
+.logo-alt{position:absolute;left:var(--gut);top:100%;display:block;padding:4px 0 10px;color:#fff;opacity:0;visibility:hidden;transform:translateY(-8px);
+  transition:opacity .25s ease,transform .25s ease,visibility .25s;filter:drop-shadow(0 1px 10px rgba(0,0,0,.35))}
+.bar.alt-open .logo-alt{opacity:1;visibility:visible;transform:none}

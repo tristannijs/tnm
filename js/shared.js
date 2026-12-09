@@ -135,6 +135,39 @@ window.TNM = (() => {
     if(!(net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ""))))
       heroReady.then(() => setTimeout(() => (window.requestIdleCallback || (f => f()))(load), 1500));
   }
+  // the logo: back to the very top (also on phones, where the bar stayed dark just short of it). On a phone, already at
+  // the top, it opens a small dropdown under it with the other site's logo, same size and left-aligned: tap = switch.
+  {
+    const logo = document.querySelector(".bar .logo-link"), bar = logo && logo.closest(".bar");
+    const other = switchLinks()[0];
+    const PHONE = matchMedia("(max-width:900px)");
+    const ASSETS = new URL("../assets/", document.currentScript.src).href;
+    if(logo && other){
+      const wd = /\/weddings\/$/.test(new URL(other.href).pathname);           // the other site is the weddings one
+      const alt = document.createElement("a");
+      alt.className = "logo-alt"; alt.href = other.href; alt.tabIndex = -1;
+      alt.setAttribute("aria-label", wd ? "Tristan Nijs Media Weddings" : "Tristan Nijs Media");
+      alt.innerHTML = `<span class="lg" style="--m:url(${ASSETS}${wd ? "wd/logo-weddings.png" : "logo.png"});aspect-ratio:${wd ? "1138/160" : "1320/245"};height:${wd ? 30.3 : 30}px"></span>`;
+      bar.appendChild(alt);
+      const open = on => { bar.classList.toggle("alt-open", on); alt.tabIndex = on ? 0 : -1; };
+      logo.addEventListener("click", e => {
+        if(!plainClick(e) || document.body.classList.contains("is-work")) return;   // the portfolio's work view: its own route home
+        e.preventDefault(); e.stopPropagation();
+        if(PHONE.matches && scrollY <= 8) open(!bar.classList.contains("alt-open"));
+        else { open(false); if(location.hash) history.replaceState(history.state, "", location.pathname + location.search); glide(0); }
+      });
+      alt.addEventListener("click", e => {
+        if(!plainClick(e)) return;
+        e.preventDefault(); open(false);
+        if(EMB) parent.TNM.switchTo(false); else switchTo(true);
+      });
+      document.addEventListener("click", e => { if(!logo.contains(e.target) && !alt.contains(e.target)) open(false); });
+      addEventListener("scroll", () => { if(scrollY > 8) open(false); }, {passive:true});
+      document.addEventListener("keydown", e => { if(e.key === "Escape") open(false); });
+      PHONE.addEventListener("change", () => open(false));
+    }
+  }
+
   const leaving = [];          // fn(true/false): the page goes away (keeps the hero's spot for when you come back)
   addEventListener("pagehide", () => leaving.forEach(fn => fn(false)));
 
