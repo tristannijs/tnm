@@ -58,6 +58,8 @@ def main():
             c["mob"] = c["src"][:-4] + "-mob.mp4"
             c["mobposter"] = c["src"][:-4] + "-mob.jpg"
             c["mobkey"] = key
+    from ver import stamp                                  # version stamps for the browser cache (see ver.py)
+    stamp(data)
     open(LIST, "w").write("window.CLIPS = " + json.dumps(data, indent=1) + ";\n")
 
 

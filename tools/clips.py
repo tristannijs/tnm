@@ -304,6 +304,8 @@ def main():
             c.pop("focus", None)
             for k in ("x", "y", "focus", "cuts", "manual"):
                 if k in o: c[k] = o[k]
+    from ver import stamp
+    stamp(data)
     with open(listing, "w") as fh:
         fh.write("window.CLIPS = " + json.dumps(data, indent=1) + ";\n")
     review(cat, items)

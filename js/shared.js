@@ -91,12 +91,19 @@ window.TNM = (() => {
   })();
   const HEVC = (() => { try{ return !!document.createElement("video").canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"'); }catch(e){ return false; } })();
   const MQ = matchMedia("(orientation: portrait) and (max-aspect-ratio: 2/3)");
+  // hero clip files come from Cloudflare R2 (media.tristannijs.media; browsers may keep them a year, ?v= changes when a
+  // clip's files change). The same files still live on GitHub: if R2 fails once, this visit uses those instead.
+  const CDN = "https://media.tristannijs.media/clips/", OWN = new URL("../assets/clips/", document.currentScript.src).href;
+  let cdnOk = true; try{ cdnOk = sessionStorage.getItem("tnm-cdn") !== "0"; }catch(e){}
+  const cdn = (p, c) => { const m = cdnOk && p && p.match(/^(?:\.\.\/)?assets\/clips\/(.+)$/); return m ? CDN + m[1] + (c.v ? "?v=" + c.v : "") : p; };
+  const own = u => OWN + u.slice(CDN.length).replace(/\?[^#]*/, "");
+  const cdnDown = () => { cdnOk = false; try{ sessionStorage.setItem("tnm-cdn", "0"); }catch(e){} };
   const clip = {
     av1ok, MQ,
     get mob(){ return MQ.matches; },
     // seek: the clip starts somewhere in the middle (coming back, or the window changed shape). The HEVC and AV1
     // files then showed blocky garbage in Safari until the next keyframe, so those starts use the H.264 file.
-    src: (c, av1, seek) => MQ.matches && c.mob ? c.mob : seek ? c.src : av1 ? c.av1 : HEVC && c.hevc ? c.hevc : c.src,
+    src: (c, av1, seek) => cdn(MQ.matches && c.mob ? c.mob : seek ? c.src : av1 ? c.av1 : HEVC && c.hevc ? c.hevc : c.src, c),
     // start a clip at t: the #t= in the address makes the browser start there instead of showing frame 0 first
     startAt(v, t){
       t = Math.max(0, t); v.startT = t;
@@ -124,6 +131,12 @@ window.TNM = (() => {
     newVideo: () => {
       const v = document.createElement("video");
       v.muted = true; v.setAttribute("muted", ""); v.playsInline = true; v.setAttribute("playsinline", "");
+      v.crossOrigin = "anonymous";              // R2 sends CORS headers; keeps the resume snapshot (canvas) readable
+      v.addEventListener("error", () => {       // R2 unreachable: same file from GitHub, same spot
+        const u = v.currentSrc || v.src;
+        if(!u.startsWith(CDN)) return;
+        cdnDown(); const run = !v.paused || v.autoplay; v.src = own(u); v.load(); if(run) v.play().catch(() => {});
+      });
       return v;
     },
     // the window crosses between phone shape and wider (e.g. resizing Safari): switch every clip to the matching file, same spot
@@ -180,7 +193,7 @@ window.TNM = (() => {
     alt(box, first, next){
       const el = document.createElement("div"); el.className = "alt"; box.appendChild(el);
       let mode = "mp4", timer = 0, stopped = false, shown = null;
-      const file = c => MQ.matches && c.mob ? c.mob : c.src;              // H.264: what an <img> surely decodes
+      const file = c => cdn(MQ.matches && c.mob ? c.mob : c.src, c);     // H.264: what an <img> surely decodes
       const fit = (im, c) => { if(!(MQ.matches && c.mob)){ const [x, y] = clip.at(c, 0, box); im.style.objectPosition = `${x * 100}% ${y * 100}%`; } };
       const warm = c => { if(mode === "mp4") fetch(file(c)).catch(() => {}); else new Image().src = clip.poster(c); };
       function show(c){
