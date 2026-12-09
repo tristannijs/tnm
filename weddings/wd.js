@@ -192,7 +192,7 @@
     addEventListener("pageshow", e => { if(e.persisted){ seen = true; play(vids[cur]); } });
     const play = v => { if(seen) v.play().catch(() => {}); };
     let begun = false;
-    vids[0].addEventListener("loadeddata", () => { begun = true; CL.firstFrame(vids[0], () => { vids[0].classList.add("on"); bg.classList.add("live"); window.TNM.ready(); }); loop(vids[0]); play(vids[0]); }, {once:true});
+    vids[0].addEventListener("loadeddata", () => { begun = true; CL.firstFrame(vids[0], () => { CL.under(vids[0]); vids[0].classList.add("on"); bg.classList.add("live"); window.TNM.ready(); }); loop(vids[0]); play(vids[0]); }, {once:true});
     vids.forEach(v => v.addEventListener("loadeddata", () => v.classList.add("ready")));
     vids.forEach(v => v.addEventListener("emptied", () => v.classList.remove("ready")));
     vids.forEach((v, i) => v.addEventListener("ended", () => {

@@ -128,6 +128,18 @@ window.TNM = (() => {
       v.addEventListener("timeupdate", tu);
     },
     poster: c => MQ.matches && c.mobposter || c.poster,
+    // right after a switch, Chrome sometimes shows the new page a few frames before the video picture itself (an
+    // empty hero flashes). A copy of the current frame painted underneath the video covers that gap; gone after 2s.
+    under(v){
+      try{
+        if(!v.videoWidth) return;
+        const c = document.createElement("canvas"), cs = getComputedStyle(v);
+        c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+        c.className = "under"; c.style.objectPosition = cs.objectPosition; c.style.transform = cs.transform;
+        v.parentNode.insertBefore(c, v);
+        setTimeout(() => c.remove(), 2000);
+      }catch(e){}
+    },
     newVideo: () => {
       const v = document.createElement("video");
       v.muted = true; v.setAttribute("muted", ""); v.playsInline = true; v.setAttribute("playsinline", "");

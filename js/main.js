@@ -177,7 +177,7 @@
       load(vids[1], next());
       show(0);
       // the first frame of the visible hero: now the switch from the other site may show this page
-      const first = () => { l.classList.add("live"); if(l.classList.contains("on")) window.TNM.ready(); };
+      const first = () => { CL.under(vids[0]); l.classList.add("live"); if(l.classList.contains("on")) window.TNM.ready(); };
       CL.firstFrame(vids[0], first);
     }
     const p = {
