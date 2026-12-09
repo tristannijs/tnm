@@ -189,10 +189,16 @@
       CL.startAt(vids[0], Math.min(back.t, (HERO[0].dur || 99) - .2));
     }
     resume.onLeave(stop => { resume.put("tnm-hero-wd", vids[cur]); if(stop){ seen = false; vids.forEach(v => v.pause()); } });
-    addEventListener("pageshow", e => { if(e.persisted){ seen = true; play(vids[cur]); } });
+    let inView = true, held = false;                          // held: this site is hidden behind the other one (shared.js)
+    addEventListener("pageshow", e => { if(e.persisted && !held){ seen = inView; play(vids[cur]); } });
+    window.TNM.hero.set({
+      video: () => vids[cur],
+      play(){ held = false; seen = inView; play(vids[cur]); },
+      pause(){ held = true; seen = false; vids.forEach(v => v.pause()); }
+    });
     const play = v => { if(seen) v.play().catch(() => {}); };
     let begun = false;
-    vids[0].addEventListener("loadeddata", () => { begun = true; CL.firstFrame(vids[0], () => { CL.under(vids[0]); vids[0].classList.add("on"); bg.classList.add("live"); window.TNM.ready(); }); loop(vids[0]); play(vids[0]); }, {once:true});
+    vids[0].addEventListener("loadeddata", () => { begun = true; CL.firstFrame(vids[0], () => { vids[0].classList.add("on"); bg.classList.add("live"); window.TNM.ready(); }); loop(vids[0]); play(vids[0]); }, {once:true});
     vids.forEach(v => v.addEventListener("loadeddata", () => v.classList.add("ready")));
     vids.forEach(v => v.addEventListener("emptied", () => v.classList.remove("ready")));
     vids.forEach((v, i) => v.addEventListener("ended", () => {
@@ -206,10 +212,9 @@
 
     let ak = k;
     CL.watchdog(() => vids[cur], () => seen && begun, {box:bg, want: () => seen, next: () => HERO[ak = (ak + 1) % HERO.length]});
-    new IntersectionObserver(([e]) => { seen = e.isIntersecting; seen ? play(vids[cur]) : vids[cur].pause(); }).observe($("#hero"));
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; if(held) return; seen = inView; seen ? play(vids[cur]) : vids[cur].pause(); }).observe($("#hero"));
   })();
 
-  window.TNM.warm("../", "tnm-first-home", "tnm-hero-home", window.TNM.lists.home());
 
   // portfolio: the coverflow from Uitgelicht on the portfolio
   const face = p => { const f = document.createElement("div"); f.className = "face"; const i = new Image(); i.alt = ""; i.draggable = false; i.src = p.cover; f.appendChild(i); return f; };

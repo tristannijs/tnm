@@ -498,19 +498,11 @@ html:has(#drawer:not([hidden])){overflow:hidden}
 .bar:has(#menuBtn[aria-expanded="true"]) .switch,.bar:has(#menuBtn[aria-expanded="true"]) .nav > :not(.menu-btn){opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 .drawer{bottom:auto;height:100vh;height:100svh}
 
-@view-transition{navigation:auto}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.5s;animation-timing-function:ease}
-.bar .switch{view-transition-name:site-switch}
-.bar .sw-line{view-transition-name:site-line}
-::view-transition-group(site-line){animation-duration:.5s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
-::view-transition-old(site-switch),::view-transition-new(site-switch){animation:none;mix-blend-mode:normal}
-::view-transition-old(site-switch){display:none}
-@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+/* switching sites: the other site lies in a full-window frame on top, cross-faded in and out (js/shared.js) */
+iframe.tnm-other{position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;z-index:2147483000;opacity:0;pointer-events:none;transition:opacity .5s ease;background:transparent}
+iframe.tnm-other.on{opacity:1;pointer-events:auto}
+.bar .sw-line{transform-origin:0 50%;transition:transform .5s cubic-bezier(.4,0,.2,1)}
 
-html.sw-out,html.sw-in{background:#000}
-html.sw-out body{opacity:0;transition:opacity .28s ease}
-html.sw-in body{opacity:0}
-html.sw-in.sw-show body{opacity:1;transition:opacity .45s ease}
 
 .layer{isolation:isolate}
 
@@ -525,8 +517,6 @@ img,video,canvas{-webkit-user-drag:none;user-select:none;-webkit-user-select:non
 .foot .legal a:hover{opacity:.8}
 @media (max-width:600px){.foot .legal i.b{display:none}.foot .legal p > span{display:block}}
 
-/* the switch between sites waits on this page until its hero shows a frame (js/shared.js removes vt-hold) */
-html.vt-hold::view-transition-group(*),html.vt-hold::view-transition-old(*),html.vt-hold::view-transition-new(*),html.vt-hold::view-transition-image-pair(*){animation-play-state:paused}
 
 /* Low Power Mode on iPhone: the hero as images (mp4 in <img>, or stills with a slow zoom) */
 .alt{position:absolute;inset:0;z-index:3;overflow:hidden;transition:opacity .35s}.alt.out{opacity:0}
@@ -534,4 +524,3 @@ html.vt-hold::view-transition-group(*),html.vt-hold::view-transition-old(*),html
 .alt.kb img{transition:opacity .8s}.alt.kb img.on{animation:kb 6s linear both}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
 
-.layer canvas.under{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

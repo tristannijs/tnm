@@ -177,13 +177,14 @@
       load(vids[1], next());
       show(0);
       // the first frame of the visible hero: now the switch from the other site may show this page
-      const first = () => { CL.under(vids[0]); l.classList.add("live"); if(l.classList.contains("on")) window.TNM.ready(); };
+      const first = () => { l.classList.add("live"); if(l.classList.contains("on")) window.TNM.ready(); };
       CL.firstFrame(vids[0], first);
     }
     const p = {
       play(){ start().then(() => { playing = true; vids[cur].play().catch(() => {}); track(); }); },
       pause(){ playing = false; vids[cur].pause(); stop(); },
-      save(stop){ resume.put(RKEY, vids[cur]); if(stop) p.pause(); }
+      save(stop){ resume.put(RKEY, vids[cur]); if(stop) p.pause(); },
+      video: () => vids[cur]
     };
     if(l.classList.contains("on")) p.play();
     else if(hoverable) afterLoad(start);
@@ -194,12 +195,19 @@
     if(l.dataset.img){ const i = new Image(); i.src = l.dataset.img; i.alt = ""; l.appendChild(i); }
     if(l.dataset.clips) l.player = clipLayer(l);
   });
-  let heroSeen = true, curKey = "home";
-  resume.onLeave(stop => { const l = layers.find(l => l.dataset.key === curKey); if(l && l.player && l.player.save) l.player.save(stop); });
-  addEventListener("pageshow", e => { if(e.persisted && heroSeen) layers.forEach(l => { if(l.player && l.dataset.key === curKey) l.player.play(); }); });
+  let heroSeen = true, curKey = "home", held = false;     // held: this site is hidden behind the other one (shared.js)
+  const curPlayer = () => { const l = layers.find(l => l.dataset.key === curKey); return l && l.player; };
+  resume.onLeave(stop => { const p = curPlayer(); if(p && p.save) p.save(stop); });
+  addEventListener("pageshow", e => { if(e.persisted && heroSeen && !held){ const p = curPlayer(); if(p) p.play(); } });
+  window.TNM.hero.set({
+    video: () => { const p = curPlayer(); return p && p.video ? p.video() : null; },
+    play(){ held = false; const p = curPlayer(); if(p && heroSeen) p.play(); },
+    pause(){ held = true; layers.forEach(l => { if(l.player) l.player.pause(); }); }
+  });
   new IntersectionObserver(([e]) => {
     heroSeen = e.isIntersecting;
     $(".hero-bg").style.visibility = heroSeen ? "" : "hidden";
+    if(held) return;
     layers.forEach(l => { if(l.player && l.dataset.key === curKey){ heroSeen ? l.player.play() : l.player.pause(); } });
   }).observe($("#hero"));
   function showLayer(key){
@@ -207,7 +215,7 @@
     layers.forEach(l => {
       const on = l.dataset.key === key;
       l.classList.toggle("on", on);
-      if(l.player){ if(on && heroSeen) l.player.play(); else l.player.pause(); }
+      if(l.player){ if(on && heroSeen && !held) l.player.play(); else l.player.pause(); }
     });
   }
   const doors = $("#doors");
@@ -1012,7 +1020,6 @@
   $(".hero-down").addEventListener("click", e => { if(document.body.classList.contains("is-work")){ e.preventDefault(); glideTo(document.body.classList.contains("is-proj") ? proj : werk); } });
   L.onChange(() => { if(document.body.classList.contains("is-work") && !document.body.classList.contains("is-proj")) renderWork(); });
   { const start = readHash(); if(start) toWork(start, null); }
-  window.TNM.warm("weddings/", "tnm-first-wd", "tnm-hero-wd", window.TNM.lists.wd());
 
   const ct = $("#contact"), ctForm = $("#ctForm");
   document.addEventListener("click", e => {
