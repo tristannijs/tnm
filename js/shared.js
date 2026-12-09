@@ -102,12 +102,13 @@ window.TNM = (() => {
       const T = toOther ? await within(load(), 8000) : frame.contentWindow.TNM;
       if(!T){ location.href = otherHref; return; }               // the frame didn't come: plain page change
       if(toOther){ selfHref = location.href; selfTitle = document.title; T.emb.shown(); }
+      frame.classList.add("vis");                                     // rendered (still transparent) while its hero starts
       await within(toOther ? T.hero.play() : hero.play(), 1200);    // the incoming hero is moving...
       (toOther ? hero : T.hero).pause();                             // ...and the outgoing one stops on its frame
       const fdoc = frame.contentDocument;
       slideLine(document, toOther); slideLine(fdoc, !toOther);
       const menu = (toOther ? document : fdoc).querySelector('#menuBtn[aria-expanded="true"]');   // switched from the phone menu
-      if(menu) setTimeout(() => menu.click(), FADE);
+      if(menu) menu.click();
       frame.classList.toggle("on", toOther);
       frame.inert = !toOther; frame.setAttribute("aria-hidden", toOther ? "false" : "true");
       document.body.inert = toOther;
@@ -115,7 +116,8 @@ window.TNM = (() => {
       if(!fromHistory) history.pushState({tnmSite: toOther ? "other" : "self"}, "", toOther ? frame.contentWindow.location.href : selfHref);
       document.title = toOther ? fdoc.title : selfTitle;
       if(toOther) frame.contentWindow.focus();
-      setTimeout(() => { busy = false; }, FADE + 80);
+      // hidden, the frame is taken out of the page entirely: on the iPhone an invisible frame still caught the scrolling
+      setTimeout(() => { if(!away) frame.classList.remove("vis"); busy = false; }, FADE + 80);
     };
     links.forEach(a => {
       a.addEventListener("click", e => { if(!plainClick(e)) return; e.preventDefault(); switchTo(true); });
