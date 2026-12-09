@@ -10,16 +10,23 @@
   const L = window.I18N, t = (k, v) => L.t(k, v);
   const sub = p => p.sub ? L.sub(p.sub) : "", when = p => L.date(p), lab = p => L.label(p.label || p.name || "");
 
-  function coverImg(p){
+  // covers come with a 1000 px copy (assets/covers/t/, made by tools/thumbs.py and /admin): the grid shows those,
+  // so Safari doesn't decode 1600 px pictures while the page glides
+  const thumb = src => src.replace("assets/covers/", "assets/covers/t/");
+  function coverImg(p, sizes){
     const img = new Image(); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.draggable = false;
     const gone = () => { img.onerror = null; img.remove(); };
-    if(p.cover){ img.src = p.cover; img.onerror = gone; }
+    if(p.cover){
+      if(/^assets\/covers\/[^/]+$/.test(p.cover)){ img.sizes = sizes || "100vw"; img.srcset = `${thumb(p.cover)} 1000w, ${p.cover} 1600w`; }
+      img.src = p.cover;
+      img.onerror = () => { if(img.srcset){ img.removeAttribute("srcset"); img.src = p.cover; } else gone(); };
+    }
     else if(p.yt){ img.src = yt(p.yt,"maxresdefault"); img.onerror = ()=>{ img.onerror = gone; img.src = yt(p.yt,"hqdefault"); }; }
     return img;
   }
-  function face(p){
+  function face(p, sizes){
     const f = document.createElement("div"); f.className = "face";
-    if(p.cover || p.yt) f.appendChild(coverImg(p));
+    if(p.cover || p.yt) f.appendChild(coverImg(p, sizes));
     return f;
   }
   const RITCS = {fictie:1, docu:1, iao:1, film:1};   // everything under Film; "film" = no category
@@ -627,7 +634,7 @@
     b.style.setProperty("--c", COLOR(p.cat));
     const c = document.createElement("div"); c.className = "cap";
     c.innerHTML = `<b>${esc(cardTitle(p))}</b>${p.gs ? `<span>${esc(p.gs)}</span>` : ""}`;
-    b.append(face(p), c);
+    b.append(face(p, "(max-width:900px) 50vw, 33vw"), c);
   }
   function drawGrid(){
     const list = ALL.filter(p => hit(p));
@@ -637,6 +644,7 @@
       b.type = "button"; b.className = "wk-card"; b.dataset.id = p.id;
       b.setAttribute("aria-label", `${cardTitle(p)}${p.gs ? ", " + p.gs : ""}, ${kind(p)} ${year(p)}`);
       fillCard(b, p);
+      if(grid.children.length < 6){ const im = b.querySelector("img"); if(im) im.loading = "eager"; }   // the first rows: ready before the page glides there
       if(p.vids && p.vids.length > 1){ const n = document.createElement("i"); n.className = "wk-n"; n.textContent = t("f.vids", {n:p.vids.length}); b.append(n); }
       b.addEventListener("click", () => { if(!pv || pv.card !== b) openPeek(b, wkCtx); });
       grid.appendChild(b);
@@ -961,7 +969,10 @@
     const reveal = () => { werk.style.visibility = ""; werk.classList.remove("in"); werk.getBoundingClientRect(); werk.classList.add("in"); };
     if(later) setTimeout(() => { if(!document.body.classList.contains("is-work")) return; drawFilters(); drawGrid(); reveal(); }, 720);
     else reveal();
-    if(fly) setTimeout(() => {
+    // then glide down to the grid, once its first pictures are decoded (a picture decoding mid-glide made Safari stutter)
+    if(fly) setTimeout(async () => {
+      const ims = [...grid.querySelectorAll(".wk-card img")].slice(0, 6).map(i => i.decode().catch(() => {}));
+      await Promise.race([Promise.all(ims), new Promise(r => setTimeout(r, 450))]);
       if(scrollY > 10 || !document.body.classList.contains("is-work")) return;
       const y = heroWork.getBoundingClientRect().top + scrollY - bar.offsetHeight - 28;
       glide(y);

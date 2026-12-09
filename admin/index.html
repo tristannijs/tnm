@@ -450,12 +450,13 @@ async function publish(mode){
     const items = scan(src), at = cur ? items.findIndex(it => it.obj.id === cur.orig.id) : -1;
     if(cur && at < 0) throw new Error("Dit project bestaat niet meer online — herlaad de pagina");
     const tree = [], st = stamp(), oldPaths = new Set();
-    if(cur){ const p = items[at].obj; if(p.cover) oldPaths.add(p.cover); (p.frames || []).forEach(x => oldPaths.add(x)); (p.vids || []).forEach(v => { oldPaths.add(v.src); if(v.poster) oldPaths.add(v.poster); }); }
+    if(cur){ const p = items[at].obj; if(p.cover){ oldPaths.add(p.cover); oldPaths.add(p.cover.replace("assets/covers/", "assets/covers/t/")); } (p.frames || []).forEach(x => oldPaths.add(x)); (p.vids || []).forEach(v => { oldPaths.add(v.src); if(v.poster) oldPaths.add(v.poster); }); }
 
     if(mode !== "del"){
       if(cover && cover.blob){
         o.cover = `assets/covers/${o.id}${cur && cur.orig.cover ? "-" + st : ""}.jpg`;
         status("Cover uploaden…"); tree.push({path:o.cover, mode:"100644", type:"blob", sha:await blob(new Uint8Array(await cover.blob.arrayBuffer()))});
+        tree.push({path:o.cover.replace("assets/covers/", "assets/covers/t/"), mode:"100644", type:"blob", sha:await blob(new Uint8Array(await cover.thumb.arrayBuffer()))});   // the grid's 1000 px copy
       } else if(cover) o.cover = cover.path; else delete o.cover;
       const fr = [];
       for(let i = 0; i < frames.length; i++){
@@ -482,7 +483,7 @@ async function publish(mode){
     const check = scan(src); // must still parse
     if(check.length !== items.length + (mode === "del" ? -1 : cur ? 0 : 1)) throw new Error("Interne fout bij het aanpassen van data.js — niets gepubliceerd");
     const own = new RegExp("^assets/(covers|frames|" + o.id + ")/");
-    oldPaths.forEach(p => { if(own.test(p) && !src.includes('"' + p + '"')) tree.push({path:p, mode:"100644", type:"blob", sha:null}); });
+    oldPaths.forEach(p => { if(own.test(p) && !src.includes('"' + p.replace("assets/covers/t/", "assets/covers/") + '"')) tree.push({path:p, mode:"100644", type:"blob", sha:null}); });   // a thumb stays while its cover is used
     tree.push({path:"js/data.js", mode:"100644", type:"blob", content:src});
     let idx = await readFile("index.html", head);
     idx = idx.replace(/js\/data\.js\?v=\d+/, "js/data.js?v=" + st);
@@ -517,7 +518,7 @@ $("ar").onchange = () => { $("arC").hidden = $("ar").value !== "custom"; };
 $("yt").oninput = () => { const y = ytId($("yt").value); $("ytHint").textContent = $("yt").value && !y ? "Geen geldige YouTube-link" : y ? "ID: " + y : ""; };
 async function addCover(file){
   if(!file) return; status("Cover verwerken…");
-  try{ cover = await toJpeg(file, COVER_W); const r = cover.w / cover.h;
+  try{ cover = await toJpeg(file, COVER_W); cover.thumb = (await toJpeg(file, 1000, .82)).blob; const r = cover.w / cover.h;
     if(!cur && !$("ar").value && Math.abs(r - 16 / 9) > .03){ const m = [...$("ar").options].map(x => x.value).filter(v => v && v !== "custom").find(v => Math.abs(Function("return " + v)() - r) < .03); if(m){ $("ar").value = m; } }
     thumbs(); status(""); }catch(e){ status(e.message, "bad"); }
 }
