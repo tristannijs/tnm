@@ -63,6 +63,10 @@ window.TNM = (() => {
     const a = cur.getBoundingClientRect(), b = oth.getBoundingClientRect();
     line.style.transform = `translateX(${b.left - a.left}px) scaleX(${b.width / a.width})`;
   };
+  // the language follows from one site to the other: set when switching, and live when changed (storage event)
+  let langCtl = {get: () => null, set(){}};
+  const lang = {use: c => { langCtl = c; }, get: () => langCtl.get(), to: l => { if(l && l !== langCtl.get()) langCtl.set(l); }};
+  addEventListener("storage", e => { if(e.key === "tnm-lang" && e.newValue) lang.to(e.newValue); });
   const embApi = {};
   if(EMB){
     // in the frame: wait, paused on the first frames, until shown; the switch and other links act on the whole window
@@ -102,6 +106,7 @@ window.TNM = (() => {
       const T = toOther ? await within(load(), 8000) : frame.contentWindow.TNM;
       if(!T){ location.href = otherHref; return; }               // the frame didn't come: plain page change
       if(toOther){ selfHref = location.href; selfTitle = document.title; T.emb.shown(); }
+      (toOther ? T.lang : lang).to((toOther ? lang : T.lang).get());   // same language on the site that comes in
       frame.classList.add("vis");                                     // rendered (still transparent) while its hero starts
       await within(toOther ? T.hero.play() : hero.play(), 1200);    // the incoming hero is moving...
       (toOther ? hero : T.hero).pause();                             // ...and the outgoing one stops on its frame
@@ -147,7 +152,7 @@ window.TNM = (() => {
       const alt = document.createElement("a");
       alt.className = "logo-alt"; alt.href = other.href; alt.tabIndex = -1;
       alt.setAttribute("aria-label", wd ? "Tristan Nijs Media Weddings" : "Tristan Nijs Media");
-      alt.innerHTML = `<span class="lg" style="--m:url(${ASSETS}${wd ? "wd/logo-weddings.png" : "logo.png"});aspect-ratio:${wd ? "1138/160" : "1320/245"};height:${wd ? 30.3 : 30}px"></span>`;
+      alt.innerHTML = `<span class="lg" style="--m:url(${ASSETS}${wd ? "wd/logo-weddings.png" : "logo.png"});aspect-ratio:${wd ? "1138/160" : "1320/245"};height:${wd ? 30.63 : 30}px"></span>`;
       bar.appendChild(alt);
       const open = on => { bar.classList.toggle("alt-open", on); alt.tabIndex = on ? 0 : -1; };
       logo.addEventListener("click", e => {
@@ -340,5 +345,5 @@ window.TNM = (() => {
   };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  return {WK, glide, glideTo, resume, clip, esc, lists, hero, switchTo: t => switchTo(t), emb: embApi, whenReady: heroReady, ready: () => readyFn()};
+  return {WK, glide, glideTo, resume, clip, esc, lists, hero, lang, switchTo: t => switchTo(t), emb: embApi, whenReady: heroReady, ready: () => readyFn()};
 })();

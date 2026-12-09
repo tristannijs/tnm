@@ -106,6 +106,7 @@
     langHooks.forEach(f => f());
   }
   function setLang(l){ if(!LANGS.includes(l)) return; lang = l; try{ localStorage.setItem("tnm-lang", l); }catch(e){} applyLang(); }
+  window.TNM.lang.use({get: () => lang, set: setLang});
 
   const FILMS = [
     {id:"elien-jens", t:"Elien & Jens", t0:"2025-09-20", yt:"hvcm7aHr_Dc", cover:"../assets/covers/elien-jens.jpg", ar:1.896, lang:"NL"},

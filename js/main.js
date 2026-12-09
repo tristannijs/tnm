@@ -74,6 +74,7 @@
   document.addEventListener("keydown", e => { if(e.key === "Escape") setMenu(false); });
 
   const langBtn = $("#langBtn"), langMenu = $("#langMenu");
+  window.TNM.lang.use({get: () => L.lang, set: l => L.set(l)});
   function setLangMenu(open){ langMenu.hidden = !open; langBtn.setAttribute("aria-expanded", open); }
   function showLang(){
     langBtn.textContent = L.lang.toUpperCase();
