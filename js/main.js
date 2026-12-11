@@ -848,7 +848,7 @@
       "La musique est par ailleurs à la base de ma façon de monter. Je viens d'une famille de musiciens et j'ai joué du violon pendant des années ; plus tard, j'ai découvert la production musicale avec FL Studio. Cela s'entend dans mon travail : la musique donne le rythme et la respiration d'un montage, non pas ajoutée après coup, mais point de départ dès le début.",
       "Depuis, je combine l'école de cinéma et mon parcours musical avec la vidéographie : en cinéma, j'approfondis le langage, l'art et l'intention de l'image ; en vidéographie, j'apprends la pratique : les clients, les délais, savoir réagir vite."]};
     const BIO = BIOS[L.lang] || BIOS.nl;
-    const ps = a => a.map(x => `<p>${esc(x)}</p>`).join("");
+    const ps = a => a.map(x => `<p>${esc(x).replace(/\b(RITCS|FL Studio)\b/g, '<span class="nh">$1</span>')}</p>`).join("");   // names never split across lines
     let h = mode === "bio"
       ? `<section class="ov-s ov-bio ov-bio-long" lang="${L.lang}"><h3 class="ov-h">${esc(t("f.bio"))}</h3><div class="about-text">${ps(BIO)}</div>
           <div class="ov-bio-stack"><img src="assets/over.webp" alt="Tristan Nijs met camera" width="900" height="675"><img src="assets/bio-lift.webp" alt="Tristan Nijs met gimbal in een lift" width="1200" height="899" loading="lazy"><img src="assets/bio.webp" alt="Tristan Nijs" width="1200" height="900" loading="lazy"></div></section>`
