@@ -786,14 +786,19 @@
   }
   function ovRowInit(rc){
     const list = rc.querySelector(".ov-list"), prev = rc.querySelector(".prev"), next = rc.querySelector(".next");
+    let raf = 0, L = "", R = "";
     const state = () => {
+      raf = 0;
       const a = list.scrollLeft <= 2, b = list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
-      prev.hidden = a; next.hidden = b;
+      if(prev.hidden !== a) prev.hidden = a;
+      if(next.hidden !== b) next.hidden = b;
       const end = list.scrollWidth - list.clientWidth - list.scrollLeft;
-      list.style.setProperty("--l", Math.min(1, list.scrollLeft / 200).toFixed(3));
-      list.style.setProperty("--r", Math.min(1, Math.max(0, end) / 200).toFixed(3));
+      const l = Math.min(1, list.scrollLeft / 200).toFixed(2), r = Math.min(1, Math.max(0, end) / 200).toFixed(2);
+      if(l !== L) rc.style.setProperty("--l", L = l);                // only the fades' opacity changes: no repaint of the row
+      if(r !== R) rc.style.setProperty("--r", R = r);
     };
-    list.addEventListener("scroll", state, {passive:true}); new ResizeObserver(state).observe(list); state();
+    list.addEventListener("scroll", () => { if(!raf) raf = requestAnimationFrame(state); }, {passive:true});
+    new ResizeObserver(state).observe(list); state();
     const step = () => { const c = list.querySelector(".ph,.mu,.wk-card"); const w = c ? c.offsetWidth + parseFloat(getComputedStyle(list).columnGap || 12) : 300; return Math.max(w, Math.floor(list.clientWidth / w) * w - w); };
     prev.addEventListener("click", () => list.scrollBy({left:-step(), behavior:"smooth"}));
     next.addEventListener("click", () => list.scrollBy({left:step(), behavior:"smooth"}));
