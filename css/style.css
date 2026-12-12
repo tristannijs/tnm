@@ -434,10 +434,7 @@ body.is-proj .wk-t{text-transform:none}
 
 .ov-bio-long{grid-template-columns:56fr 36fr;column-gap:7.7%;grid-template-rows:auto auto;align-items:start}
 .ov-bio-long .ov-h{grid-column:1;grid-row:1;margin-bottom:clamp(64px,7.4vw,120px)}
-.ov-bio-long .about-text{grid-column:1;grid-row:2;hyphens:auto;-webkit-hyphens:auto}
-.about-text .nh{hyphens:manual;-webkit-hyphens:manual;white-space:nowrap}
-/* phones: a narrow justified column opened big gaps between words, so there the bio is set flush left */
-@media (max-width:760px){.ov-bio-long .about-text{text-align:left}}
+.ov-bio-long .about-text{grid-column:1;grid-row:2;hyphens:manual;-webkit-hyphens:manual}   /* justified, words never broken */
 .ov-bio-stack{grid-column:2;grid-row:2;justify-self:end;align-self:start}
 .ov-bio-stack img{display:block;width:100%;height:auto}
 .ov-bio-stack img:nth-child(2){margin-top:-8.1%}
