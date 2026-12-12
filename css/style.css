@@ -388,7 +388,7 @@ body.is-work .foot{padding-top:clamp(70px,12.4vw,178px)}
 .ov-list::-webkit-scrollbar{display:none}
 .ov-rc .arrow.prev{left:-52px}
 .ov-rc .arrow.next{right:-52px}
-.ov-ph .ph{flex:none;height:clamp(130px,13.8vw,236px);width:auto;aspect-ratio:var(--ar);margin:0}
+.ov-ph .ph{--h:clamp(130px,13.8vw,236px);flex:none;height:var(--h);width:calc(var(--h) * var(--ar));margin:0;contain:strict}   /* fixed size before its picture loads: a loading picture used to resize it, which stopped the swipe on iPhone */
 .ov-ph .ph img{width:100%;height:100%;object-fit:cover}
 .ov-mu .ov-list{gap:clamp(56px,6vw,110px)}
 .ov-mu .mu{flex:none;width:clamp(230px,24.6vw,420px)}
@@ -398,7 +398,7 @@ body.is-work .foot{padding-top:clamp(70px,12.4vw,178px)}
   .ov-bio{grid-template-columns:1fr}
   .ov-bio-fig{grid-column:1;grid-row:3;margin-top:48px}
   .ov-rc .arrow{display:none}
-  .ov-ph .ph{height:150px}
+  .ov-ph .ph{--h:150px}
   .ov-mu .ov-list{gap:48px}
   .ov-mu .mu,.ov-pe .wk-card{width:min(66vw,320px)}
 }

@@ -855,6 +855,8 @@
       const pers = ALL.filter(p => tagsOf(p).includes("persoonlijk"));
       h += sec("persoonlijk", pers.length ? ovRow(pers.map(p => `<button type="button" class="wk-card" data-id="${esc(p.id)}"></button>`).join(""), "ov-pe") : `<p class="wk-none">${esc(t("f.none"))}</p>`);
     }
+    const keep = {};                                         // new photos arriving re-render the rows: keep where they were scrolled to
+    ovEl.querySelectorAll(".ov-rc").forEach(rc => { keep[rc.classList[1]] = rc.querySelector(".ov-list").scrollLeft; });
     ovEl.innerHTML = h;
     fitBio(); ovEl.querySelectorAll(".ov-bio-stack img").forEach(i => i.addEventListener("load", fitBio, {once:true}));
     ovEl.querySelectorAll(".ov-pe .wk-card").forEach(b => {
@@ -863,7 +865,7 @@
       fillCard(b, p);
       b.addEventListener("click", () => { if(!dragged(b) && (!pv || pv.card !== b)) openPeek(b, wkCtx); });
     });
-    ovEl.querySelectorAll(".ov-rc").forEach(ovRowInit);
+    ovEl.querySelectorAll(".ov-rc").forEach(rc => { const x = keep[rc.classList[1]]; if(x) rc.querySelector(".ov-list").scrollLeft = x; ovRowInit(rc); });
     requestAnimationFrame(() => ovEl.querySelectorAll(".wk-card").forEach(drawShadow));
     muState();
   }
