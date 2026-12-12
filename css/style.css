@@ -377,11 +377,14 @@ body.is-work .foot{padding-top:clamp(70px,12.4vw,178px)}
 .ov-rc{position:relative}
 .ov-list{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:60px 0;margin:-60px 0;-webkit-overflow-scrolling:touch}
 /* the soft edges lie over the row instead of masking it: a masked row made Safari scroll it on the main thread (stutter) */
-.ov-rc{--l:0;--r:1}
-.ov-rc::before,.ov-rc::after{content:"";position:absolute;top:0;bottom:0;width:14%;z-index:1;pointer-events:none;
+/* nothing changes while the row scrolls (that stopped the iPhone's swipe momentum dead): the fades only switch
+   on/off at the start and end of the row. flow-root keeps the row's negative margin from pulling the fades over the heading */
+.ov-rc{display:flow-root}
+.ov-rc::before,.ov-rc::after{content:"";position:absolute;top:0;bottom:0;width:14%;z-index:1;pointer-events:none;transition:opacity .3s;
   background:linear-gradient(90deg,var(--bg) 0,color-mix(in srgb,var(--bg) 80%,transparent) 30%,transparent)}
-.ov-rc::before{left:0;opacity:var(--l)}
-.ov-rc::after{right:0;opacity:var(--r);transform:scaleX(-1)}
+.ov-rc::before{left:0}
+.ov-rc::after{right:0;transform:scaleX(-1)}
+.ov-rc.at-s::before,.ov-rc.at-e::after{opacity:0}
 .ov-list::-webkit-scrollbar{display:none}
 .ov-rc .arrow.prev{left:-52px}
 .ov-rc .arrow.next{right:-52px}
