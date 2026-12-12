@@ -405,6 +405,11 @@ body.is-work .foot{padding-top:clamp(70px,12.4vw,178px)}
 
 .pv-more{display:inline-flex;align-items:center;gap:.45em;margin-top:.9em;color:#fff;font-size:.78em;font-weight:500;opacity:.85;grid-column:1 / -1;justify-self:start;text-decoration:none}
 .pv-more:hover{opacity:1}
+.pv-acts{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:.4em 1.8em;margin-top:.9em}
+.pv-acts .pv-more{margin-top:0}
+.pv-share{display:inline-flex;align-items:center;gap:.45em;margin:0;padding:0;border:0;background:none;color:#fff;font:inherit;font-size:.78em;font-weight:500;opacity:.85;cursor:pointer}
+.pv-share:hover{opacity:1}
+.pv-share svg{width:1.05em;height:1.05em}
 .pv-more svg{width:1em;height:.65em}
 
 body.is-proj .wk-t{text-transform:none}

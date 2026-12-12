@@ -411,8 +411,20 @@
       <div class="pv-info"><div class="pv-t">${esc(p.gt ? p.gt + (p.gs ? ": " + p.gs : "") : RITCS[p.cat] ? title(p) : pvTitle(p))}</div>${rolesOf(p).length ? `<div class="pv-role">${esc(rolesOf(p).join(", "))}${(p.credits || []).map(([r, n]) => `<small>${esc(L.role(r))}: ${esc(n)}</small>`).join("")}</div>` : ""}
         <div class="pv-m">${esc(when(p))}</div>
         <div class="pv-tags">${tagsOf(p).slice().sort((a, b) => !!TAGC[b] - !!TAGC[a]).map(g => `<span class="pv-tag">${TAGC[g] ? `<i class="sq" style="background:var(--c-${g})"></i>` : ""}${esc(t("f." + g))}</span>`).join("")}</div>
-        <div class="pv-r"></div>${p.page ? `<a class="pv-more" href="#${esc(veldOf(p))}/${esc(p.id)}">${esc(t("more"))}<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13M10 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a>` : ""}</div>`;
+        <div class="pv-r"></div><div class="pv-acts">${p.page ? `<a class="pv-more" href="#${esc(veldOf(p))}/${esc(p.id)}">${esc(t("more"))}<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13M10 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a>` : ""}<button type="button" class="pv-share"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.6-1.6a2.6 2.6 0 013.7 3.7L10.7 8.2M9 11.5l-1.6 1.6a2.6 2.6 0 01-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>${esc(t("share"))}</span></button></div></div>`;
     { const more = el.querySelector(".pv-more"); if(more) more.addEventListener("click", e => e.stopPropagation()); }
+    // a link of its own per video (tristannijs.media/v/<id>/): a chat shows its cover and title, and it opens the site with this preview
+    { const sh = el.querySelector(".pv-share"), lab = sh.querySelector("span");
+      sh.addEventListener("click", e => {
+        e.stopPropagation();
+        const url = `${location.origin}/v/${p.id}/`;
+        if(navigator.share && matchMedia("(pointer:coarse)").matches){ navigator.share({title: pvTitle(p), url}).catch(() => {}); return; }
+        const done = () => { lab.textContent = t("copied"); clearTimeout(sh._t); sh._t = setTimeout(() => { lab.textContent = t("share"); }, 2000); };
+        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(done, () => {
+          const i = document.createElement("textarea"); i.value = url; i.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(i); i.select();
+          try{ document.execCommand("copy"); done(); }catch(x){} i.remove();
+        });
+      }); }
     const media = el.querySelector(".pv-media");
     const own = card.querySelector(".face img"), f = face(p), fi = f.querySelector("img");
     if(own && fi){ fi.src = own.currentSrc || own.src; fi.loading = "eager"; }
@@ -1033,6 +1045,21 @@
   });
   $(".hero-down").addEventListener("click", e => { if(document.body.classList.contains("is-work")){ e.preventDefault(); glideTo(document.body.classList.contains("is-proj") ? proj : werk); } });
   L.onChange(() => { if(document.body.classList.contains("is-work") && !document.body.classList.contains("is-proj")) renderWork(); });
+  // tristannijs.media/v/<id>/ sends visitors to #v/<id>: the work grid of that kind of project, with this project's preview open
+  { const m = location.hash.match(/^#v\/([\w-]+)$/), p = m && BY[m[1]];
+    if(p && p.page) history.replaceState(null, "", "#" + veldOf(p) + "/" + p.id);
+    else if(p){
+      history.replaceState(null, "", location.pathname + location.search);
+      toWork({veld: veldOf(p), ctx: "alle", jaar: "alle", rol: "alle", album: "alle", genre: "alle"}, null);
+      let n = 0; const find = () => {
+        const b = [...document.querySelectorAll(`.wk-card[data-id="${p.id}"]`)].find(x => x.offsetParent);
+        if(!b){ if(++n < 40) setTimeout(find, 100); return; }
+        b.scrollIntoView({block: "center", behavior: "instant"});
+        requestAnimationFrame(() => requestAnimationFrame(() => openPeek(b, wkCtx)));
+      };
+      setTimeout(find, 150);
+    }
+  }
   { const start = readHash(); if(start) toWork(start, null); }
 
   const ct = $("#contact"), ctForm = $("#ctForm");

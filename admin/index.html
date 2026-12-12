@@ -438,6 +438,33 @@ function collect(){
   return o;
 }
 
+/* ---------- the project's own link: v/<id>/index.html (same page as tools/links.py builds; keep the two alike) ---------- */
+const KIND = {event:"Aftermovie", trouw:"Trouwfilm", promo:"Promo", fictie:"Fictie", docu:"Documentaire", iao:"IAO", film:"Film", persoonlijk:"Persoonlijk"};
+function stub(p){
+  const SITE = "https://tristannijs.media", e = x => String(x).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#x27;");
+  const t = (p.gt ? p.gt + (p.gs ? ": " + p.gs : "") : (p.name || p.label || p.id)).split(/\s+/).join(" ");
+  const d = [p.sub || KIND[p.cat] || "", p.date || ""].filter(Boolean).join(" · ") + " — Tristan Nijs Media";
+  const c = p.cover || "";
+  const img = c.startsWith("assets/covers/") ? SITE + "/" + c.replace("assets/covers/", "assets/covers/t/") : c ? SITE + "/" + c : p.yt ? `https://i.ytimg.com/vi/${p.yt}/hqdefault.jpg` : SITE + "/assets/og.jpg";
+  const go = "/#v/" + p.id;
+  return `<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>${e(t)} — Tristan Nijs Media</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="${e(d)}">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="Tristan Nijs Media">
+<meta property="og:title" content="${e(t)}">
+<meta property="og:description" content="${e(d)}">
+<meta property="og:image" content="${e(img)}">
+<meta property="og:url" content="${SITE}/v/${p.id}/">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0;url=${go}">
+<script>location.replace("${go}")<\/script>
+</head><body style="background:#111"></body></html>
+`;
+}
+
 /* ---------- publish ---------- */
 async function publish(mode){
   const btn = $("save"); btn.disabled = true; $("del").disabled = true;
@@ -485,6 +512,8 @@ async function publish(mode){
     const own = new RegExp("^assets/(covers|frames|" + o.id + ")/");
     oldPaths.forEach(p => { if(own.test(p) && !src.includes('"' + p.replace("assets/covers/t/", "assets/covers/") + '"')) tree.push({path:p, mode:"100644", type:"blob", sha:null}); });   // a thumb stays while its cover is used
     tree.push({path:"js/data.js", mode:"100644", type:"blob", content:src});
+    if(mode === "del") tree.push({path:`v/${o.id}/index.html`, mode:"100644", type:"blob", sha:null});
+    else tree.push({path:`v/${o.id}/index.html`, mode:"100644", type:"blob", content:stub(o)});
     let idx = await readFile("index.html", head);
     idx = idx.replace(/js\/data\.js\?v=\d+/, "js/data.js?v=" + st);
     tree.push({path:"index.html", mode:"100644", type:"blob", content:idx});
