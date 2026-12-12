@@ -67,12 +67,21 @@ window.TNM = (() => {
   let langCtl = {get: () => null, set(){}};
   const lang = {use: c => { langCtl = c; }, get: () => langCtl.get(), to: l => { if(l && l !== langCtl.get()) langCtl.set(l); }};
   addEventListener("storage", e => { if(e.key === "tnm-lang" && e.newValue) lang.to(e.newValue); });
+  // visitor statistics (StatCounter, without cookies: sc_client_storage). Only on the live site, and the site that waits
+  // hidden in the frame counts only once it is actually shown
+  const stats = () => {
+    if(stats.on || location.hostname !== "tristannijs.media") return;
+    stats.on = true;
+    Object.assign(window, {sc_project: 13179411, sc_invisible: 1, sc_security: "f0b575df", sc_client_storage: "disabled"});
+    const s = document.createElement("script"); s.async = true; s.src = "https://www.statcounter.com/counter/counter.js";
+    document.head.appendChild(s);
+  };
   const embApi = {};
   if(EMB){
     // in the frame: wait, paused on the first frames, until shown; the switch and other links act on the whole window
     let shownOnce = false;
     heroReady.then(() => { if(!shownOnce) hero.pause(); });
-    embApi.shown = () => { shownOnce = true; };
+    embApi.shown = () => { shownOnce = true; stats(); };
     switchLinks().forEach(a => a.addEventListener("click", e => { if(!plainClick(e)) return; e.preventDefault(); parent.TNM.switchTo(false); }));
     document.addEventListener("click", e => {
       const a = e.target.closest && e.target.closest("a[href]");
@@ -84,6 +93,7 @@ window.TNM = (() => {
   }
   let switchTo = () => {};
   if(!EMB){
+    stats();
     const links = switchLinks(), otherHref = links[0] && links[0].href;
     const otherPath = otherHref && new URL(otherHref).pathname;
     let frame = null, loading = null, away = false, busy = false, selfHref = location.href, selfTitle = document.title;
