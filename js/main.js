@@ -393,17 +393,27 @@
     const r = pv.el.querySelector(".pv-r"); r.innerHTML = rowHTML(p); r.hidden = !r.innerHTML;
   }
 
-  function openPeek(card, ctx = cfCtx){
-    if(pv) closePeek(true);
-    const p = BY[card.dataset.id]; if(!p) return;
-    const r = ctx.home(card);
-    const ar = p.ar || 16/9, tall = ar < 1, odd = Math.abs(ar - 16/9) > .01;
+  // where the preview goes: over its card, grown, within the window
+  function peekGeom(card, ctx, ar){
+    const r = ctx.home(card), tall = ar < 1, odd = Math.abs(ar - 16/9) > .01;
     let W = Math.min(r.width * ctx.grow, innerWidth - 32), H = W / ar;
     if(tall) H = Math.min(W * 1.6, H);
     if(odd){ H = Math.min(H, innerHeight - 260); W = Math.min(H * ar, innerWidth - 32); H = W / ar; }
     const L = Math.max(16, Math.min(innerWidth - 16 - W, r.left + r.width/2 - W/2));
     let T = r.top + r.height/2 - H/2;
     if(odd) T = Math.max(84, Math.min(T, innerHeight - H - 190));
+    return {r, W, H, L, T, top0: T + scrollY};
+  }
+  function peekPlace(el, g){
+    el.style.left = g.L + "px"; el.style.top = g.top0 + "px"; el.style.width = g.W + "px";
+    el.style.fontSize = Math.min(24, Math.max(g.W, 300) / 375 * 16) + "px";
+    el.style.setProperty("--k", (g.W / g.r.width).toFixed(4));
+  }
+  function openPeek(card, ctx = cfCtx){
+    if(pv) closePeek(true);
+    const p = BY[card.dataset.id]; if(!p) return;
+    const ar = p.ar || 16/9, odd = Math.abs(ar - 16/9) > .01;
+    const g = peekGeom(card, ctx, ar), {r, W, H, L, T} = g;
     const el = document.createElement("div");
     el.className = "pv " + ctx.cls; el.style.setProperty("--c", COLOR(p.cat));
     el.setAttribute("role", "button"); el.setAttribute("aria-label", t("play", {t:pvTitle(p)}));
@@ -429,20 +439,17 @@
     const own = card.querySelector(".face img"), f = face(p), fi = f.querySelector("img");
     if(own && fi){ fi.src = own.currentSrc || own.src; fi.loading = "eager"; }
     if(odd){ media.style.aspectRatio = String(ar); media.append(f); } else media.append(f, cap(p));
-    const top0 = T + scrollY;
-    el.style.left = L + "px"; el.style.top = top0 + "px"; el.style.width = W + "px";
-    el.style.fontSize = Math.min(24, Math.max(W, 300) / 375 * 16) + "px";
-    el.style.setProperty("--k", (W / r.width).toFixed(4));
+    peekPlace(el, g);
     ctx.begin();
     const shrunk = () => {
-      const q = ctx.home(card), dx = ctx.shift(), k = ar < 16/9 ? q.height / H : q.width / W;
+      const {W, H, L, top0} = g, q = ctx.home(card), dx = ctx.shift(), k = ar < 16/9 ? q.height / H : q.width / W;
       const x = q.left + q.width/2 - W*k/2, y = q.top + scrollY + q.height/2 - H*k/2;
       return `translate(${(x - L - dx).toFixed(2)}px,${(y - top0).toFixed(2)}px) scale(${k.toFixed(4)})`;
     };
     el.style.transform = shrunk();
     el.style.visibility = "hidden";
     document.body.appendChild(el);
-    const me = pv = {el, card, p, shrunk, ctx, off: offset};
+    const me = pv = {el, card, p, shrunk, ctx, off: offset, g, ar};
     refreshRow(p);
     el.addEventListener("wheel", e => {
       const dx = ctx === cfCtx ? sideways(e) : 0; if(!dx) return;
@@ -545,9 +552,19 @@
   let fsQuiet = 0;
   const fsChange = () => { fsQuiet = performance.now() + 1500; };
   document.addEventListener("fullscreenchange", fsChange); document.addEventListener("webkitfullscreenchange", fsChange);
+  // the window changed size (a phone turned, a window resized): the preview stays open and playing, it just moves
+  // over its card again. Closing it here reset a film you had turned to fullscreen on the iPhone
+  let rsT;
   addEventListener("resize", () => {
-    if(document.fullscreenElement || document.webkitFullscreenElement || performance.now() < fsQuiet) return;
-    closePeek(true);
+    if(!pv || document.fullscreenElement || document.webkitFullscreenElement || performance.now() < fsQuiet) return;
+    clearTimeout(rsT);
+    rsT = setTimeout(() => {
+      if(!pv || !pv.card.isConnected) return;
+      const g = peekGeom(pv.card, pv.ctx, pv.ar);
+      Object.assign(pv.g, g); peekPlace(pv.el, g);
+      const q = pv.el.getBoundingClientRect();                        // turned phone: bring it back into view if it fell out
+      if(q.top < 60 || q.bottom > innerHeight) scrollTo({top: scrollY + q.top - Math.max(64, (innerHeight - q.height) / 2), behavior: "instant"});
+    }, 250);
   });
 
   const veldOf = p => VIDCAT[p.cat] ? "video" : RITCS[p.cat] ? "film" : "overig";
