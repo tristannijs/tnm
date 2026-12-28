@@ -65,6 +65,7 @@
     "Aflevering binnen de 4-6 weken": ["Delivery within 4-6 weeks", "Livraison sous 4-6 semaines"],
     "Voorschot van 25% om de datum te reserveren": ["25% deposit to book the date", "Acompte de 25 % pour réserver la date"],
     "Een definitieve offerte volgt na contact": ["A final quote follows after we talk", "Un devis définitif suit après prise de contact"],
+    "Verplaatsing buiten Gent: €0,35/km + parkeerkosten": ["Travel outside Ghent: €0.35/km + parking", "Déplacements hors de Gand : 0,35 €/km + parking"],
     "Geen btw (vrijstellingsregeling kleine ondernemingen)": ["No VAT (small business exemption)", "Pas de TVA (régime de franchise des petites entreprises)"],
     "Is jullie datum nog vrij? Laat jullie datum en locatie weten, dan antwoord ik zo snel mogelijk.": ["Is your date still free? Let me know your date and venue and I’ll get back to you as soon as possible.", "Votre date est-elle encore libre ? Indiquez-moi votre date et le lieu, je vous réponds au plus vite."],
     "Jullie namen": ["Your names", "Vos prénoms"],
