@@ -179,6 +179,7 @@ body.menu .nav{color:var(--wine)}
 form{display:grid;grid-template-columns:1fr 1fr;gap:28px 28px}
 .f{display:flex;flex-direction:column;gap:10px;min-width:0;color:var(--wine);font-size:13px}
 .f.full{grid-column:1/-1}
+.f:has(> :required)>span::after{content:" *"}
 .f input,.f textarea{font:inherit;font-size:16px;color:var(--wine);background:none;border:0;border-bottom:1.5px solid var(--edge);border-radius:0;padding:0 0 7px;width:100%;min-height:30px}
 .f input[type=date]{-webkit-appearance:none;appearance:none;letter-spacing:.03em}
 .f textarea{border:1.5px solid var(--edge);padding:10px 12px;min-height:118px;resize:vertical}
